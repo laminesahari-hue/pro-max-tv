@@ -941,12 +941,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                       fontWeight: FontWeight.bold,
                                       letterSpacing: 1.2)),
                             ),
-                            for (final c in _cats)
+                                                        for (final c in _cats)
                               ListTile(
++                               autofocus: c.id == _selectedCat,
++                               focusColor: _kNeon.withOpacity(0.30),
                                 dense: true,
                                 selected: c.id == _selectedCat,
-                                selectedTileColor: _kNeon.withOpacity(0.18),
-                                title: Text(
+
                                   c.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -1448,6 +1449,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         {bool autofocus = false}) {
       return ListTile(
         autofocus: autofocus,
+        focusColor: _kNeon.withOpacity(0.28),
         dense: true,
         title: Text(
           label,
