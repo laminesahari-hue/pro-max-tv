@@ -81,10 +81,11 @@ class _SplashScreenState extends State<SplashScreen>
                     ],
                   ),
                   child: Image.asset(
-                    'assets/banner.png',
-                    width: 0.90,
-                    fit: BoxFit.contain,
-                  ),
+  'assets/banner.png',
+  width: MediaQuery.of(context).size.width * 0.65,
+  fit: BoxFit.contain,
+),
+
                 ),
                 const SizedBox(height: 36),
                 const SizedBox(
