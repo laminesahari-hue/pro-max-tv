@@ -1266,6 +1266,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
               child: Row(
                 children: <Widget>[
                   IconButton(
+                    focusNode: FocusNode(canRequestFocus: false),
+                    
                     icon: const Icon(Icons.chevron_left, color: _kNeon),
                     onPressed: () => _shiftCategory(-1),
                   ),
@@ -1283,6 +1285,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     ),
                   ),
                   IconButton(
+                    focusNode: FocusNode(canRequestFocus: false),
+                    
                     icon: const Icon(Icons.chevron_right, color: _kNeon),
                     onPressed: () => _shiftCategory(1),
                   ),
@@ -1299,75 +1303,106 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   _ensureRowEpg(ch);
                   final epgTitle = _epgNowTitles[ch.id] ?? '';
 
-                  return Padding(
+                                    return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    child: InkWell(
+                    child: Focus(
                       autofocus: selected,
-                      borderRadius: BorderRadius.circular(10),
-                      focusColor: _kNeon.withOpacity(0.28),
-                      onTap: () => _jumpToIndex(realIdx),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? _kNeon.withOpacity(0.18)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
-                          border: selected
-                              ? Border.all(color: _kNeon, width: 1.2)
-                              : null,
-                        ),
-                        child: Row(
-                          children: <Widget>[
-                              SizedBox(
-                              width: 38,
-                              child: Text(
-                                '${realIdx + 1}',
-                                style: TextStyle(
-                                  color: selected ? _kNeon : Colors.white54,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
+                      onKeyEvent: (node, event) {
+                        if (event is KeyDownEvent &&
+                            (event.logicalKey == LogicalKeyboardKey.select ||
+                             event.logicalKey == LogicalKeyboardKey.enter ||
+                             event.logicalKey == LogicalKeyboardKey.numpadEnter ||
+                             event.logicalKey == LogicalKeyboardKey.gameButtonA)) {
+                          _jumpToIndex(realIdx);
+                          return KeyEventResult.handled;
+                        }
+                        return KeyEventResult.ignored;
+                      },
+                      child: Builder(
+                        builder: (ctx) {
+                          final focused = Focus.of(ctx).hasFocus;
+                          return GestureDetector(
+                            onTap: () => _jumpToIndex(realIdx),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: focused
+                                    ? Colors.white.withOpacity(0.22)
+                                    : (selected
+                                        ? _kNeon.withOpacity(0.18)
+                                        : Colors.transparent),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: focused
+                                      ? Colors.white
+                                      : (selected ? _kNeon : Colors.transparent),
+                                  width: focused ? 2.0 : 1.2,
                                 ),
                               ),
-                            ),
-                            const Icon(
-                              Icons.tv,
-                              color: Colors.white38,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
+                              child: Row(
                                 children: <Widget>[
-                                  Text(
-                                    ch.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: selected ? _kNeon : Colors.white,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13.5,
-                                    ),
-                                  ),
-                                  if (epgTitle.isNotEmpty) ...<Widget>[
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      epgTitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                  SizedBox(
+                                    width: 38,
+                                    child: Text(
+                                      '${realIdx + 1}',
                                       style: TextStyle(
-                                        color: selected
-                                            ? Colors.white70
-                                            : Colors.white54,
-                                        fontSize: 11.5,
+                                        color: focused
+                                            ? Colors.white
+                                            : (selected ? _kNeon : Colors.white54),
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
                                       ),
                                     ),
-                                  ],
+                                  ),
+                                  Icon(
+                                    Icons.tv,
+                                    color: focused ? Colors.white : Colors.white38,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        Text(
+                                          ch.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: focused
+                                                ? Colors.white
+                                                : (selected ? _kNeon : Colors.white),
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 13.5,
+                                          ),
+                                        ),
+                                        if (epgTitle.isNotEmpty) ...<Widget>[
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            epgTitle,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: focused || selected
+                                                  ? Colors.white70
+                                                  : Colors.white54,
+                                              fontSize: 11.5,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
+                          );
+                        },
+                      ),
+                    ),
+                  );
+
                           ],
                         ),
                       ),
