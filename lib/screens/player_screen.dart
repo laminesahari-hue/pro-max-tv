@@ -920,6 +920,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ),
 
                                 // Étape 2 : Colonne Dossiers tout à gauche
+                                // Étape 2 : Colonne Dossiers tout à gauche
                 if (_live && _showFolders)
                   Positioned(
                     left: 0,
@@ -941,13 +942,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                       fontWeight: FontWeight.bold,
                                       letterSpacing: 1.2)),
                             ),
-                                                        for (final c in _cats)
+                            for (final c in _cats)
                               ListTile(
-                              autofocus: c.id == _selectedCat,
-                             focusColor: _kNeon.withOpacity(0.30),
+                                autofocus: c.id == _selectedCat,
+                                focusColor: _kNeon.withOpacity(0.30),
                                 dense: true,
                                 selected: c.id == _selectedCat,
-
+                                selectedTileColor: _kNeon.withOpacity(0.18),
+                                title: Text(
                                   c.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
