@@ -538,7 +538,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
         break;
             case 'seek_back':
         if (_live) {
-          setState(() => _overlayStep = 1);
+          setState(() => _chanList = true);
+
         } else {
           _seekBy(-_step);
           _toggleControls(true);
