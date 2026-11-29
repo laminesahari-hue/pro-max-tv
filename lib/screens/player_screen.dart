@@ -472,7 +472,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _showBanner() {
-    setState(() => _showInfo = true);
+    setState(() {
+  _showInfo = true;
+  _show = false;
+});
+    
     _info?.cancel();
     _info = Timer(const Duration(seconds: 4), () {
       if (mounted) setState(() => _showInfo = false);
