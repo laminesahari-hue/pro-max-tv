@@ -172,6 +172,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
     if (!kIsWeb) {
       try {
+     final dynamic dyn = player.platform;
      dyn.setProperty('hwdec', useHw ? 'mediacodec-copy' : 'no');
       dyn.setProperty('reconnect', '1');
       dyn.setProperty('reconnect-streamed', '1');
@@ -965,7 +966,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   // --- BANNIÈRE INFO CHAÎNE + EPG ---
   Widget _buildLiveHeader() {
     final nowProg = _progs.isNotEmpty ? _progs.first : null;
-        final nextProg = _progs.length > 1 ? _progs.elementAt(1) : null;
+    final nextProg = _progs.length > 1 ? _progs.elementAt(1) : null;
+    final isFav = app.store.isFav(_item);
 
     double progress = 0.0;
     if (nowProg != null) {
@@ -974,55 +976,107 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (total > 0) progress = (elapsed / total).clamp(0.0, 1.0);
     }
 
+    final vTrack = player.state.track.video;
+    final aTrack = player.state.track.audio;
+    final res = _activeResLabel;
+    final vCodec = (vTrack.codec ?? '').toUpperCase();
+    final aCodec = (aTrack.codec ?? '').toUpperCase();
+    final aLang = (aTrack.language ?? '').toUpperCase();
+
+    Widget techBadge(String text) {
+      return Container(
+        margin: const EdgeInsets.only(right: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(
+          color: Colors.white10,
+          borderRadius: BorderRadius.circular(5),
+          border: Border.all(color: Colors.white24, width: 0.8),
+        ),
+        child: Text(
+          text,
+          style: const TextStyle(
+            color: Colors.white70,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      );
+    }
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: BoxDecoration(
-        color: const Color(0xE60B101C),
+        color: const Color(0xF00B101C),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white12),
+        border: Border.all(color: Colors.white12, width: 1.2),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(color: Colors.black54, blurRadius: 16, offset: Offset(0, 6)),
+        ],
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: _kNeon,
-              borderRadius: BorderRadius.circular(8),
-            ),
+          SizedBox(
+            width: 68,
             child: Text(
               '${_idx + 1}',
+              textAlign: TextAlign.center,
               style: const TextStyle(
-                color: Colors.black,
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 28,
               ),
             ),
           ),
-          const SizedBox(width: 14),
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: const Color(0xFF151C2C),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: const Icon(Icons.live_tv, color: _kNeon, size: 28),
+          ),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text(
-                  _item.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+                Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        _item.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    if (isFav) ...<Widget>[
+                      const SizedBox(width: 8),
+                      const Icon(Icons.star, color: Colors.amber, size: 18),
+                    ],
+                  ],
                 ),
                 if (nowProg != null) ...<Widget>[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 5),
                   Row(
                     children: <Widget>[
                       Text(
                         '${_hm(nowProg.start)} - ${_hm(nowProg.end)}',
-                        style: const TextStyle(color: _kNeon, fontSize: 12),
+                        style: const TextStyle(
+                          color: _kNeon,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           nowProg.title,
@@ -1030,7 +1084,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 13,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -1047,15 +1102,25 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     ),
                   ),
                   if (nextProg != null) ...<Widget>[
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Text(
-                      'À suivre (${_hm(nextProg.start)}) : ${nextProg.title}',
+                      'À suivre ${_hm(nextProg.start)} : ${nextProg.title}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white60, fontSize: 12),
+                      style: const TextStyle(color: Colors.white60, fontSize: 12.5),
                     ),
                   ],
                 ],
+                const SizedBox(height: 8),
+                Row(
+                  children: <Widget>[
+                    if (res.isNotEmpty) techBadge(res),
+                    if (vCodec.isNotEmpty) techBadge(vCodec),
+                    if (aCodec.isNotEmpty)
+                      techBadge(aLang.isNotEmpty ? '$aCodec $aLang' : aCodec),
+                    techBadge(_fitNames[_fit]),
+                  ],
+                ),
               ],
             ),
           ),
@@ -1063,6 +1128,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       ),
     );
   }
+  
 
   // --- BARRE DE CONTRÔLE EN BAS ---
   Widget _buildBottomControls() {
