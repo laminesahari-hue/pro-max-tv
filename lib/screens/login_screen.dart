@@ -137,7 +137,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
             if (mounted) {
               setState(() => _loading = false);
               widget.onSave(p);
-              if (!widget.first) Navigator.of(context).pop(); :
+              if (!widget.first) Navigator.of(context).pop(); 
             }
           } else {
             req.response.statusCode = HttpStatus.notFound;
