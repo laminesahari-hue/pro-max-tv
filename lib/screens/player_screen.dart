@@ -155,7 +155,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
     final sizes = _live ? <int>[4, 8, 16] : <int>[16, 32, 48];
     final bufIdx = st.get<int>('buffer', 1).clamp(0, 2);
-    final useHw = st.get<bool>('hwdec', false);
+    final useHw = st.get<bool>('hwdec', true);
+
 
     player = Player(
       configuration: PlayerConfiguration(
@@ -171,25 +172,25 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
     if (!kIsWeb) {
       try {
-        final dynamic dyn = player.platform;
-        dyn.setProperty('hwdec', useHw ? 'auto-safe' : 'no');
-        dyn.setProperty('reconnect', '1');
-        dyn.setProperty('reconnect-streamed', '1');
-        dyn.setProperty('reconnect-delay-max', '2');
-        dyn.setProperty('network-timeout', '8');
-        dyn.setProperty('tls-verify', 'no');
-        dyn.setProperty('hls-bitrate', 'max');
-        dyn.setProperty('demuxer-max-back-bytes', '10MiB');
+     dyn.setProperty('hwdec', useHw ? 'mediacodec-copy' : 'no');
+      dyn.setProperty('reconnect', '1');
+      dyn.setProperty('reconnect-streamed', '1');
+      dyn.setProperty('reconnect-delay-max', '2');
+      dyn.setProperty('network-timeout', '8');
+      dyn.setProperty('tls-verify', 'no');
+      dyn.setProperty('hls-bitrate', 'max');
+      dyn.setProperty('demuxer-max-back-bytes', '10MiB');
 
-        if (_live) {
-          dyn.setProperty('cache', 'yes');
-          dyn.setProperty('cache-pause', 'no');
-          dyn.setProperty('demuxer-readahead-secs', '1.5');
-          dyn.setProperty('demuxer-max-bytes', '${sizes.elementAt(bufIdx)}MiB');
-          dyn.setProperty('demuxer-lavf-probesize', '500000');
-          dyn.setProperty('demuxer-lavf-analyzeduration', '0.5');
-          dyn.setProperty('video-sync', 'audio');
-          dyn.setProperty('framedrop', 'vo');
+      if (_live) {
+        dyn.setProperty('cache', 'yes');
+        dyn.setProperty('cache-pause', 'no');
+        dyn.setProperty('demuxer-readahead-secs', '0.5');
+        dyn.setProperty('demuxer-max-bytes', '${sizes.elementAt(bufIdx)}MiB');
+        dyn.setProperty('demuxer-lavf-probesize', '250000');
+        dyn.setProperty('demuxer-lavf-analyzeduration', '0.3');
+        dyn.setProperty('deinterlace', 'auto');
+        dyn.setProperty('video-sync', 'audio');
+        dyn.setProperty('framedrop', 'vo');
         } else {
           dyn.setProperty('demuxer-readahead-secs', '6');
         }
