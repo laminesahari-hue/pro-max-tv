@@ -943,8 +943,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             ),
                                                         for (final c in _cats)
                               ListTile(
-+                               autofocus: c.id == _selectedCat,
-+                               focusColor: _kNeon.withOpacity(0.30),
+                              autofocus: c.id == _selectedCat,
+                             focusColor: _kNeon.withOpacity(0.30),
                                 dense: true,
                                 selected: c.id == _selectedCat,
 
