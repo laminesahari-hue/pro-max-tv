@@ -100,12 +100,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   int? _prevIdx;
   int _gen = 0;
   bool _show = false, _showInfo = false, _buffering = true;
-    int _overlayStep = 0; // 0 = rien, 1 = chaînes, 2 = dossiers + chaînes, 3 = + réglages
-  bool get _chanList => _overlayStep >= 1;
-  bool get _showFolders => _overlayStep >= 2;
-  bool get _panel => _overlayStep >= 3;
-  set _chanList(bool v) => _overlayStep = v ? (_overlayStep == 0 ? 1 : _overlayStep) : 0;
-  set _panel(bool v) => _overlayStep = v ? 3 : (_overlayStep == 3 ? 2 : _overlayStep);
+      bool _chanList = false;
+  bool _panel = false;
+
   bool _started = false;
 
   String? _error;
@@ -606,25 +603,37 @@ class _PlayerScreenState extends State<PlayerScreen> {
         }
         return true;
       }
-
-            if (_overlayStep > 0) {
+      if (_chanList) {
         if (key == LogicalKeyboardKey.arrowLeft) {
-          if (_live && _overlayStep < 3) {
-            setState(() => _overlayStep++);
-            return true;
-          }
-          return false;
+          _shiftCategory(-1);
+          return true;
         }
         if (key == LogicalKeyboardKey.arrowRight) {
-          if (_overlayStep > 0) {
-            setState(() => _overlayStep--);
-            if (_overlayStep == 0) _focus.requestFocus();
-            return true;
-          }
-          return false;
+          setState(() {
+            _chanList = false;
+            _panel = true;
+          });
+          return true;
         }
         return false;
       }
+
+      if (_panel) {
+        if (key == LogicalKeyboardKey.arrowLeft) {
+          setState(() {
+            _panel = false;
+            _chanList = true;
+          });
+          return true;
+        }
+        if (key == LogicalKeyboardKey.arrowRight) {
+          setState(() => _panel = false);
+          _focus.requestFocus();
+          return true;
+        }
+        return false;
+      }
+
 
 
       if (_panel) return false;
@@ -919,64 +928,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     child: _buildBottomControls(),
                   ),
 
-                                // Étape 2 : Colonne Dossiers tout à gauche
-                                // Étape 2 : Colonne Dossiers tout à gauche
-                if (_live && _showFolders)
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: 220,
-                    child: Container(
-                      color: const Color(0xF50B0F19),
-                      child: SafeArea(
-                        child: ListView(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          children: [
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
-                              child: Text('DOSSIERS',
-                                  style: TextStyle(
-                                      color: _kNeon,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 1.2)),
-                            ),
-                            for (final c in _cats)
-                              ListTile(
-                                autofocus: c.id == _selectedCat,
-                                focusColor: _kNeon.withOpacity(0.30),
-                                dense: true,
-                                selected: c.id == _selectedCat,
-                                selectedTileColor: _kNeon.withOpacity(0.18),
-                                title: Text(
-                                  c.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: c.id == _selectedCat
-                                        ? _kNeon
-                                        : Colors.white,
-                                    fontWeight: c.id == _selectedCat
-                                        ? FontWeight.bold
-                                        : FontWeight.normal,
-                                  ),
-                                ),
-                                onTap: () => setState(() {
-                                  _selectedCat = c.id;
-                                  _overlayStep = 1;
-                                }),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                                
+                  
 
                 // Étape 1 : Colonne Chaînes + EPG (se décale à 220px si Dossiers ouvert)
                 if (_live && _chanList)
                   Positioned(
-                    left: _showFolders ? 220 : 0,
+                    left: 0,
+
                     top: 0,
                     bottom: 0,
                     width: 390,
