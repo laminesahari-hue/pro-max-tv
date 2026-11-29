@@ -1,6 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import '../core/models.dart';
 import '../core/scope.dart';
 import '../data/catalog_repository.dart';
@@ -30,19 +29,12 @@ class _BrowsePageState extends State<BrowsePage> {
   String? _ck;
   List<Item>? _cl;
 
-  bool _classicDecoderMode = true;
   Item? _focusedChannel;
   List<Programme> _focusedEpg = const <Programme>[];
   final Map<String, List<Programme>> _epgCache = <String, List<Programme>>{};
-
-  static const _titles = {
-    Kind.live: 'Live TV',
-    Kind.vod: 'Films',
-    Kind.series: 'Séries',
-  };
+  final Set<String> _epgPending = <String>{};
 
   static const _sortLabels = ['Par défaut', 'Récents', 'A → Z', 'Mieux notés'];
-
   bool _initialized = false;
 
   @override
@@ -51,7 +43,6 @@ class _BrowsePageState extends State<BrowsePage> {
     if (!_initialized) {
       _initialized = true;
       app = AppScope.of(context);
-      _classicDecoderMode = app.store.get<bool>('live_classic_mode', true);
       _f = _load();
     }
   }
@@ -93,587 +84,194 @@ class _BrowsePageState extends State<BrowsePage> {
     return c;
   }
 
-  void _selectChannelForEpg(Item ch) {
+  void _prefetchCardEpg(Item ch) {
+    final key = ch.id.toString();
+    if (_epgCache.containsKey(key) || _epgPending.contains(key)) return;
+    _epgPending.add(key);
+    app.epg.forChannel(ch, limit: 3).then((list) {
+      _epgPending.remove(key);
+      _epgCache[key] = list;
+      if (mounted) {
+        if (_focusedChannel?.id == ch.id) {
+          setState(() => _focusedEpg = list);
+        } else {
+          setState(() {});
+        }
+      }
+    }).catchError((_) {
+      _epgPending.remove(key);
+    });
+  }
+
+  void _selectChannelForHero(Item ch) {
     if (_focusedChannel?.id == ch.id) return;
+    final key = ch.id.toString();
     setState(() {
       _focusedChannel = ch;
-      _focusedEpg = _epgCache[ch.id.toString()] ?? const <Programme>[];
+      _focusedEpg = _epgCache[key] ?? const <Programme>[];
     });
-    if (_epgCache.containsKey(ch.id.toString())) return;
-    app.epg.forChannel(ch, limit: 5).then((list) {
-      _epgCache[ch.id.toString()] = list;
-      if (mounted && _focusedChannel?.id == ch.id) {
-        setState(() => _focusedEpg = list);
-      }
-    }).catchError((_) {});
+    _prefetchCardEpg(ch);
   }
 
   String _hm(DateTime d) =>
       '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
-  Widget _logo(Item it, {double size = 44}) => SizedBox(
-        width: size,
-        height: size,
+  double _progRatio(Programme? p) {
+    if (p == null) return 0.0;
+    final total = p.end.difference(p.start).inSeconds;
+    final elapsed = DateTime.now().difference(p.start).inSeconds;
+    if (total <= 0) return 0.0;
+    return (elapsed / total).clamp(0.0, 1.0);
+  }
+
+  Widget _logo(Item it, {double width = 76, double height = 42}) => SizedBox(
+        width: width,
+        height: height,
         child: it.image.isEmpty
-            ? Icon(Icons.tv_rounded, size: size * 0.65, color: Colors.white54)
+            ? Icon(Icons.live_tv_rounded,
+                size: height * 0.72, color: Colors.white60)
             : CachedNetworkImage(
                 imageUrl: it.image,
                 fit: BoxFit.contain,
-                memCacheWidth: 120,
-                errorWidget: (_, __, ___) => Icon(Icons.tv_rounded,
-                    size: size * 0.65, color: Colors.white54),
+                memCacheWidth: 200,
+                errorWidget: (_, __, ___) => Icon(Icons.live_tv_rounded,
+                    size: height * 0.72, color: Colors.white60),
               ),
       );
 
-  Widget _buildLeftCategories(_Data d, Color accent, {bool compact = false}) {
+  // --- BARRE SUPÉRIEURE DE DOSSIERS (PILULES STYLE CANAL+ / FREE) ---
+  Widget _buildCanalCategoryBar(_Data d, Color accent) {
     final favCount = app.store.favorites(kind: widget.kind).length;
-    return Container(
-      width: compact ? 185 : 230,
-      decoration: BoxDecoration(
-        color: const Color(0xFF10131C),
-        border: Border(
-          right: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final totalItems = d.cats.length + 2;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 16, 10),
+      child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-            child: Text(
-              'DOSSIERS',
-              style: TextStyle(
-                color: accent,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.4,
-              ),
-            ),
-          ),
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              itemCount: d.cats.length + 2,
-              itemBuilder: (_, i) {
-                final id = i == 0 ? 'all' : i == 1 ? 'fav' : d.cats[i - 2].id;
-                final label = i == 0
-                    ? 'Toutes les chaînes'
-                    : i == 1
-                        ? '★ Favoris'
-                        : d.cats[i - 2].name;
-                final count = i == 0
-                    ? d.items.length
-                    : i == 1
-                        ? favCount
-                        : (d.by[id]?.length ?? 0);
-                final selected = _cat == id;
-
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: InkWell(
-                    onTap: () => setState(() => _cat = id),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? accent.withValues(alpha: 0.2)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: selected
-                              ? accent.withValues(alpha: 0.7)
-                              : Colors.transparent,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: selected ? Colors.white : Colors.white70,
-                                fontWeight: selected
-                                    ? FontWeight.bold
-                                    : FontWeight.w500,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '$count',
-                            style: TextStyle(
-                              color: selected ? accent : Colors.white38,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-  Widget _buildDecoderEpgPanel(List<Item> list, Color accent) {
-    final ch = _focusedChannel ?? (list.isNotEmpty ? list.first : null);
-    if (ch == null) return const SizedBox.shrink();
-    final nowProg = _focusedEpg.isNotEmpty ? _focusedEpg.first : null;
-    final nextProgs = _focusedEpg.length > 1
-        ? _focusedEpg.skip(1).toList()
-        : const <Programme>[];
-
-    double progress = 0.0;
-    if (nowProg != null) {
-      final total = nowProg.end.difference(nowProg.start).inSeconds;
-      final elapsed = DateTime.now().difference(nowProg.start).inSeconds;
-      if (total > 0) progress = (elapsed / total).clamp(0.0, 1.0);
-    }
-
-    return Container(
-      width: 320,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF10131C),
-        border: Border(
-          left: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: _logo(ch, size: 52),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  ch.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: accent,
-                foregroundColor: Colors.black,
-              ),
-              onPressed: () => openItem(context, ch, channels: list),
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('Regarder en direct',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ),
-          const Divider(height: 28, color: Colors.white12),
-          Text(
-            'EN CE MOMENT',
-            style: TextStyle(
-              color: accent,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.2,
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (nowProg == null)
-            const Text(
-              'Aucune information EPG disponible pour cette chaîne.',
-              style: TextStyle(color: Colors.white54, fontSize: 13),
-            )
-          else ...[
-            Text(
-              nowProg.title,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${_hm(nowProg.start)} - ${_hm(nowProg.end)}',
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
-            ),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 5,
-                backgroundColor: Colors.white12,
-                valueColor: AlwaysStoppedAnimation<Color>(accent),
-              ),
-            ),
-          ],
-          if (nextProgs.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            const Text(
-              'À SUIVRE',
-              style: TextStyle(
-                color: Colors.white54,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.2,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
+            child: SizedBox(
+              height: 42,
               child: ListView.separated(
-                itemCount: nextProgs.length,
-                separatorBuilder: (_, __) =>
-                    const Divider(color: Colors.white10),
-                itemBuilder: (_, idx) {
-                  final p = nextProgs[idx];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${_hm(p.start)} - ${_hm(p.end)}',
-                          style: TextStyle(
-                              color: accent,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          p.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              color: Colors.white, fontSize: 13),
-                        ),
-                      ],
+                scrollDirection: Axis.horizontal,
+                itemCount: totalItems,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (_, i) {
+                  final id = i == 0
+                      ? 'all'
+                      : i == 1
+                          ? 'fav'
+                          : d.cats[i - 2].id;
+                  final label = i == 0
+                      ? 'Toutes les chaînes'
+                      : i == 1
+                          ? '★ Favoris'
+                          : d.cats[i - 2].name;
+                  final count = i == 0
+                      ? d.items.length
+                      : i == 1
+                          ? favCount
+                          : (d.by[id]?.length ?? 0);
+                  final selected = _cat == id;
+
+                  return InkWell(
+                    onTap: () => setState(() => _cat = id),
+                    borderRadius: BorderRadius.circular(24),
+                    child: Builder(
+                      builder: (ctx) {
+                        final hasFocus = Focus.of(ctx).hasFocus;
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 140),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 18, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: hasFocus
+                                ? accent
+                                : (selected
+                                    ? accent.withValues(alpha: 0.22)
+                                    : const Color(0xFF141926)),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: hasFocus
+                                  ? Colors.white
+                                  : (selected
+                                      ? accent
+                                      : Colors.white.withValues(alpha: 0.14)),
+                              width: hasFocus ? 2 : 1.2,
+                            ),
+                            boxShadow: (selected || hasFocus)
+                                ? [
+                                    BoxShadow(
+                                      color: accent.withValues(alpha: 0.28),
+                                      blurRadius: 12,
+                                      spreadRadius: 1,
+                                    )
+                                  ]
+                                : null,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                label,
+                                style: TextStyle(
+                                  color: hasFocus
+                                      ? Colors.black
+                                      : (selected
+                                          ? Colors.white
+                                          : Colors.white70),
+                                  fontWeight: (selected || hasFocus)
+                                      ? FontWeight.w800
+                                      : FontWeight.w500,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '$count',
+                                style: TextStyle(
+                                  color: hasFocus
+                                      ? Colors.black87
+                                      : (selected ? accent : Colors.white38),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
                   );
                 },
               ),
             ),
-          ],
+          ),
+          const SizedBox(width: 8),
+          _buildSortMenu(),
+          IconButton(
+            tooltip: 'Actualiser',
+            icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
+            onPressed: () => setState(() => _f = _load(refresh: true)),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildLiveChannelList(List<Item> list, Color accent,
-      {required bool classic}) {
-    if (list.isEmpty) {
-      return const Center(child: Text('Aucune chaîne dans ce dossier'));
-    }
-    if (_focusedChannel == null ||
-        !list.any((x) => x.id == _focusedChannel!.id)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _selectChannelForEpg(list.first);
-      });
-    }
+  // --- BANNIÈRE EN DIRECT EN HAUT (HERO BANNER STYLE CANAL+ / OQEE) ---
+  Widget _buildCanalHeroBanner(List<Item> list, Color accent) {
+    final ch = _focusedChannel ?? (list.isNotEmpty ? list.first : null);
+    if (ch == null) return const SizedBox.shrink();
 
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      itemCount: list.length,
-      itemBuilder: (_, i) {
-        final it = list[i];
-        final fav = app.store.isFav(it);
-        final isSelected = _focusedChannel?.id == it.id;
-        final cachedProgs = _epgCache[it.id.toString()];
-        final curProg = (cachedProgs != null && cachedProgs.isNotEmpty)
-            ? cachedProgs.first
-            : null;
+    final idx = list.indexWhere((x) => x.id == ch.id);
+    final channelNum = idx >= 0 ? idx + 1 : 1;
+    final nowProg = _focusedEpg.isNotEmpty ? _focusedEpg.first : null;
+    final nextProg = _focusedEpg.length > 1 ? _focusedEpg[1] : null;
+    final progress = _progRatio(nowProg);
 
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: InkWell(
-            autofocus: i == 0,
-            onTap: () => openItem(context, it, channels: list),
-            onLongPress: () => app.store.toggleFav(it),
-            onFocusChange: (hasFocus) {
-              if (hasFocus) _selectChannelForEpg(it);
-            },
-            onHover: (hovering) {
-              if (hovering) _selectChannelForEpg(it);
-            },
-            borderRadius: BorderRadius.circular(10),
-            child: Builder(
-              builder: (ctx) {
-                final hasFocus = Focus.of(ctx).hasFocus;
-                final highlight = hasFocus || isSelected;
-                return AnimatedContainer(
-                  duration: const Duration(milliseconds: 100),
-                  padding: EdgeInsets.symmetric(
-                      horizontal: 12, vertical: classic ? 8 : 11),
-                  decoration: BoxDecoration(
-                    color: hasFocus
-                        ? accent.withValues(alpha: 0.30)
-                        : (isSelected
-                            ? accent.withValues(alpha: 0.14)
-                            : const Color(0xFF141824)),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: hasFocus
-                          ? accent
-                          : (isSelected
-                              ? accent.withValues(alpha: 0.6)
-                              : Colors.white.withValues(alpha: 0.05)),
-                      width: hasFocus ? 2.5 : 1,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 34,
-                        child: Text(
-                          '${i + 1}',
-                          style: TextStyle(
-                            color: highlight ? accent : Colors.white54,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                      _logo(it, size: classic ? 38 : 44),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              it.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: classic ? 14 : 15,
-                              ),
-                            ),
-                            if (curProg != null) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                '${_hm(curProg.start)} · ${curProg.title}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: accent, fontSize: 12),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      ExcludeFocus(
-                        child: IconButton(
-                          
-                          icon: Icon(
-                            fav ? Icons.favorite : Icons.favorite_border,
-                            color: fav ? Colors.redAccent : Colors.white38,
-                            size: 20,
-                          ),
-                          onPressed: () =>
-                              setState(() => app.store.toggleFav(it)),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _vodGrid(List<Item> list) {
-    if (list.isEmpty) {
-      return const Center(child: Text('Aucun contenu'));
-    }
-    return GridView.builder(
-      padding: const EdgeInsets.all(12),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 150,
-        childAspectRatio: 0.5,
-        crossAxisSpacing: 8,
-        mainAxisSpacing: 8,
-      ),
-      itemCount: list.length,
-      itemBuilder: (_, i) =>
-          PosterCard(item: list[i], onTap: () => openItem(context, list[i])),
-    );
-  }
-
-  Widget _buildCategoryChips(_Data d, Color accent) {
-    final ids = <String>['all', 'fav', ...d.cats.map((c) => c.id)];
-    String labelOf(String id) {
-      if (id == 'all') return 'Tous';
-      if (id == 'fav') return '★ Favoris';
-      return d.cats.firstWhere((c) => c.id == id).name;
-    }
-
-    return SizedBox(
-      height: 48,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        itemCount: ids.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final id = ids[i];
-          return ChoiceChip(
-            label: Text(labelOf(id)),
-            selected: _cat == id,
-            selectedColor: accent.withValues(alpha: 0.3),
-            onSelected: (_) => setState(() => _cat = id),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildSortMenu() {
-    return PopupMenuButton<int>(
-      tooltip: 'Trier',
-      icon: const Icon(Icons.sort_rounded),
-      initialValue: _sort,
-      onSelected: (v) => setState(() => _sort = v),
-      itemBuilder: (_) => [
-        for (var i = 0; i < _sortLabels.length; i++)
-          PopupMenuItem(value: i, child: Text(_sortLabels[i])),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    final isWide = MediaQuery.of(context).size.width >= 780;
-
-    return FutureBuilder<_Data>(
-      future: _f,
-      builder: (_, snap) {
-        if (snap.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snap.hasError) {
-          return ErrorView(
-            message: '${snap.error}',
-            onRetry: () => setState(() => _f = _load(refresh: true)),
-          );
-        }
-        final d = snap.data!;
-        final list = _list(d);
-
-        if (widget.kind == Kind.live) {
-          return Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0E1118),
-                  border: Border(
-                    bottom: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.08),
-                    ),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Text(
-                      _titles[widget.kind]!,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const Spacer(),
-                    if (isWide) ...[
-                      const Text(
-                        'Classique',
-                        style: TextStyle(color: Colors.white70, fontSize: 12),
-                      ),
-                      Switch(
-                        value: _classicDecoderMode,
-                        onChanged: (v) {
-                          setState(() => _classicDecoderMode = v);
-                          app.store.set('live_classic_mode', v);
-                        },
-                      ),
-                    ],
-                    _buildSortMenu(),
-                    IconButton(
-                      tooltip: 'Actualiser',
-                      icon: const Icon(Icons.refresh_rounded),
-                      onPressed: () =>
-                          setState(() => _f = _load(refresh: true)),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Row(
-                  children: [
-                    _buildLeftCategories(
-                      d,
-                      accent,
-                      compact: !isWide || !_classicDecoderMode,
-                    ),
-                    Expanded(
-                      child: _buildLiveChannelList(
-                        list,
-                        accent,
-                        classic: _classicDecoderMode,
-                      ),
-                    ),
-                    if (isWide && _classicDecoderMode)
-                      _buildDecoderEpgPanel(list, accent),
-                  ],
-                ),
-              ),
-            ],
-          );
-        }
-
-        return Column(
-          children: [
-            Row(
-              children: [
-                Expanded(child: _buildCategoryChips(d, accent)),
-                _buildSortMenu(),
-                IconButton(
-                  tooltip: 'Actualiser',
-                  icon: const Icon(Icons.refresh_rounded),
-                  onPressed: () => setState(() => _f = _load(refresh: true)),
-                ),
-              ],
-            ),
-            Expanded(child: _vodGrid(list)),
-          ],
-        );
-      },
-    );
-  }
-}
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 2, 20, 14),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(
