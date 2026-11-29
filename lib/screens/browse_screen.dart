@@ -274,4 +274,473 @@ class _BrowsePageState extends State<BrowsePage> {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        gradient: LinearGradient(
+                gradient: LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            const Color(0xFF141B2D),
+            const Color(0xFF0E1422),
+            accent.withValues(alpha: 0.16),
+          ],
+        ),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.12),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.45),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 130,
+            height: 86,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.35),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+            ),
+            child: Center(child: _logo(ch, width: 100, height: 60)),
+          ),
+          const SizedBox(width: 22),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(6),
+                        border:
+                            Border.all(color: accent.withValues(alpha: 0.7)),
+                      ),
+                      child: Text(
+                        'CH $channelNum',
+                        style: TextStyle(
+                          color: accent,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        ch.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  nowProg != null
+                      ? nowProg.title
+                      : 'Diffusion en direct • Appuyez sur OK pour regarder',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: nowProg != null ? Colors.white : Colors.white70,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    if (nowProg != null) ...[
+                      Text(
+                        '${_hm(nowProg.start)} - ${_hm(nowProg.end)}',
+                        style: const TextStyle(
+                          color: Colors.white60,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      SizedBox(
+                        width: 180,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 4,
+                            backgroundColor: Colors.white12,
+                            valueColor: AlwaysStoppedAnimation<Color>(accent),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (nextProg != null) ...[
+                      const SizedBox(width: 18),
+                      Expanded(
+                        child: Text(
+                          'À suivre (${_hm(nextProg.start)}) : ${nextProg.title}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white54,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: accent, width: 1.4),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: accent,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  'EN DIRECT',
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCanalCardsGrid(List<Item> list, Color accent, bool isWide) {
+    if (list.isEmpty) {
+      return const Center(
+        child: Text(
+          'Aucune chaîne dans ce dossier',
+          style: TextStyle(color: Colors.white70, fontSize: 15),
+        ),
+      );
+    }
+
+    if (_focusedChannel == null ||
+        !list.any((x) => x.id == _focusedChannel!.id)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _selectChannelForHero(list.first);
+      });
+    }
+
+    return GridView.builder(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: isWide ? 245 : 210,
+        childAspectRatio: 1.42,
+        crossAxisSpacing: 14,
+        mainAxisSpacing: 14,
+      ),
+      itemCount: list.length,
+      itemBuilder: (_, i) {
+        final it = list[i];
+        final fav = app.store.isFav(it);
+        final cachedProgs = _epgCache[it.id.toString()];
+        final curProg = (cachedProgs != null && cachedProgs.isNotEmpty)
+            ? cachedProgs.first
+            : null;
+        final ratio = _progRatio(curProg);
+
+        if (cachedProgs == null && i < 18) {
+          _prefetchCardEpg(it);
+        }
+
+        return InkWell(
+          autofocus: i == 0,
+          onTap: () => openItem(context, it, channels: list),
+          onLongPress: () => setState(() => app.store.toggleFav(it)),
+          onFocusChange: (hasFocus) {
+            if (hasFocus) _selectChannelForHero(it);
+          },
+          onHover: (hovering) {
+            if (hovering) _selectChannelForHero(it);
+          },
+          borderRadius: BorderRadius.circular(14),
+          child: Builder(
+            builder: (ctx) {
+              final hasFocus = Focus.of(ctx).hasFocus;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 130),
+                transform: hasFocus
+                    ? (Matrix4.identity()..scale(1.035))
+                    : Matrix4.identity(),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: hasFocus
+                        ? [
+                            const Color(0xFF1C263B),
+                            accent.withValues(alpha: 0.22),
+                          ]
+                        : [
+                            const Color(0xFF151B29),
+                            const Color(0xFF0F131E),
+                          ],
+                  ),
+                  border: Border.all(
+                    color: hasFocus
+                        ? accent
+                        : Colors.white.withValues(alpha: 0.08),
+                    width: hasFocus ? 2.5 : 1,
+                  ),
+                  boxShadow: hasFocus
+                      ? [
+                          BoxShadow(
+                            color: accent.withValues(alpha: 0.35),
+                            blurRadius: 16,
+                            spreadRadius: 1,
+                          )
+                        ]
+                      : null,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: hasFocus
+                                ? accent
+                                : Colors.white.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${i + 1}',
+                            style: TextStyle(
+                              color: hasFocus ? Colors.black : Colors.white70,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        ExcludeFocus(
+                          child: GestureDetector(
+                            onTap: () =>
+                                setState(() => app.store.toggleFav(it)),
+                            child: Icon(
+                              fav
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              color: fav ? Colors.redAccent : Colors.white30,
+                              size: 18,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Expanded(
+                      child: Center(
+                        child: _logo(it, width: 92, height: 48),
+                      ),
+                    ),
+                    Text(
+                      it.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: hasFocus ? accent : Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      curProg != null ? curProg.title : 'Programme en direct',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white60,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: curProg != null ? ratio : 0.35,
+                        minHeight: 3,
+                        backgroundColor: Colors.white12,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          hasFocus ? accent : accent.withValues(alpha: 0.65),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _vodGrid(List<Item> list) {
+    if (list.isEmpty) {
+      return const Center(child: Text('Aucun contenu'));
+    }
+    return GridView.builder(
+      padding: const EdgeInsets.all(12),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 150,
+        childAspectRatio: 0.5,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+      ),
+      itemCount: list.length,
+      itemBuilder: (_, i) =>
+          PosterCard(item: list[i], onTap: () => openItem(context, list[i])),
+    );
+  }
+
+  Widget _buildCategoryChips(_Data d, Color accent) {
+    final ids = <String>['all', 'fav', ...d.cats.map((c) => c.id)];
+    String labelOf(String id) {
+      if (id == 'all') return 'Tous';
+      if (id == 'fav') return '★ Favoris';
+      return d.cats.firstWhere((c) => c.id == id).name;
+    }
+
+    return SizedBox(
+      height: 48,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        itemCount: ids.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (_, i) {
+          final id = ids[i];
+          return ChoiceChip(
+            label: Text(labelOf(id)),
+            selected: _cat == id,
+            selectedColor: accent.withValues(alpha: 0.3),
+            onSelected: (_) => setState(() => _cat = id),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSortMenu() {
+    return PopupMenuButton<int>(
+      tooltip: 'Trier',
+      icon: const Icon(Icons.sort_rounded, color: Colors.white70),
+      initialValue: _sort,
+      onSelected: (v) => setState(() => _sort = v),
+      itemBuilder: (_) => [
+        for (var i = 0; i < _sortLabels.length; i++)
+          PopupMenuItem(value: i, child: Text(_sortLabels[i])),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    final isWide = MediaQuery.of(context).size.width >= 760;
+
+    return FutureBuilder<_Data>(
+      future: _f,
+      builder: (_, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snap.hasError || !snap.hasData) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Impossible de charger le catalogue'),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () => setState(() => _f = _load(refresh: true)),
+                  child: const Text('Réessayer'),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final d = snap.data!;
+        final list = _list(d);
+
+        if (widget.kind == Kind.live) {
+          return Column(
+            children: [
+              _buildCanalCategoryBar(d, accent),
+              if (isWide) _buildCanalHeroBanner(list, accent),
+              Expanded(
+                child: _buildCanalCardsGrid(list, accent, isWide),
+              ),
+            ],
+          );
+        }
+
+        return Column(
+          children: [
+            Row(
+              children: [
+                Expanded(child: _buildCategoryChips(d, accent)),
+                _buildSortMenu(),
+                IconButton(
+                  tooltip: 'Actualiser',
+                  icon: const Icon(Icons.refresh_rounded),
+                  onPressed: () => setState(() => _f = _load(refresh: true)),
+                ),
+              ],
+            ),
+            Expanded(child: _vodGrid(list)),
+          ],
+        );
+      },
+    );
+  }
+}
+
