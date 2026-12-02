@@ -19,29 +19,44 @@ jobs:
           cache: true
       - name: Générer le dossier Android
         run: flutter create --platforms=android --org com.tvmaxpro --project-name tvmax_pro .
-      - name: Préparer et convertir la bannière et l'icône
+      - name: Générer la bannière myTV max PRO et l'icône
         run: |
-          sudo apt-get update && sudo apt-get install -y imagemagick
+          sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
           mkdir -p assets android/app/src/main/res/drawable
-          
-          # Cherche banner n'importe où dans le projet
-          BANNER_SRC=$(find . -maxdepth 3 -type f \( -iname "*banner*.png" -o -iname "*banner*.jpg" -o -iname "*banner*.jpeg" -o -iname "*banner*.webp" -o -iname "*banner*.svg" \) | head -n 1)
 
-          if [ -n "$BANNER_SRC" ]; then
-            convert "$BANNER_SRC" -resize 640x360! PNG32:assets/banner.png
-          else
-            convert -size 640x360 xc:#050A0E PNG32:assets/banner.png
-          fi
+          # Génération directe de la bannière myTV max PRO (640x360)
+          convert -size 640x360 xc:"#0A1633" \
+            -fill none -stroke white -strokewidth 8 \
+            -draw "roundrectangle 165,75 475,245 24,24" \
+            -fill "#0A1633" -stroke none \
+            -draw "rectangle 325,215 510,275" \
+            -fill white -font DejaVu-Sans-Bold -pointsize 86 -gravity center \
+            -annotate +0-22 "myTV" \
+            -font DejaVu-Sans-Bold -pointsize 36 -gravity northwest \
+            -annotate +338+222 "max" \
+            -fill "#E51919" -draw "roundrectangle 428,216 498,264 12,12" \
+            -fill white -font DejaVu-Sans-Bold -pointsize 21 -gravity northwest \
+            -annotate +439+228 "PRO" \
+            PNG32:assets/banner.png
+
+          # Redimensionnement exact pour Android TV (320x180)
           convert assets/banner.png -resize 320x180! PNG32:android/app/src/main/res/drawable/banner.png
-          
-          # Cherche icon n'importe où dans le projet
-                  ICON_SRC=$(find . -maxdepth 3 -type f \( -iname "*icon*.png" -o -iname "*icon*.jpg" -o -iname "*icon*.jpeg" -o -iname "*icon*.webp" -o -iname "*icon*.svg" \) | head -n 1)
 
-          if [ -n "$ICON_SRC" ]; then
-            convert "$ICON_SRC" -resize 512x512! PNG32:assets/icon.png
-          else
-            convert -size 512x512 xc:#050A0E PNG32:assets/icon.png
-          fi
+          # Génération de l'icône carrée assortie (512x512)
+          convert -size 512x512 xc:"#0A1633" \
+            -fill none -stroke white -strokewidth 10 \
+            -draw "roundrectangle 56,95 456,335 32,32" \
+            -fill "#0A1633" -stroke none \
+            -draw "rectangle 240,295 475,380" \
+            -fill white -font DejaVu-Sans-Bold -pointsize 108 -gravity center \
+            -annotate +0-35 "myTV" \
+            -font DejaVu-Sans-Bold -pointsize 46 -gravity northwest \
+            -annotate +250+312 "max" \
+            -fill "#E51919" -draw "roundrectangle 368,304 462,368 15,15" \
+            -fill white -font DejaVu-Sans-Bold -pointsize 28 -gravity northwest \
+            -annotate +382+320 "PRO" \
+            PNG32:assets/icon.png
+
           for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
             mkdir -p android/app/src/main/res/$dir
             convert assets/icon.png -resize 192x192! PNG32:android/app/src/main/res/$dir/ic_launcher.png
@@ -49,7 +64,7 @@ jobs:
       - name: Nom, Internet, HTTP en clair, Google TV et Désactivation Impeller
         run: |
           M=android/app/src/main/AndroidManifest.xml
-          sed -i 's|android:label="[^"]*"|android:label="TV Max Pro"|' $M
+          sed -i 's|android:label="[^"]*"|android:label="myTV max PRO"|' $M
           sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>\n    <uses-feature android:name="android.software.leanback" android:required="false"/>\n    <application android:usesCleartextTraffic="true" android:banner="@drawable/banner"|' $M
           sed -i 's|<category android:name="android.intent.category.LAUNCHER"/>|&\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>|' $M
           sed -i 's|</application>|    <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>\n    </application>|' $M
@@ -60,3 +75,4 @@ jobs:
         with:
           name: tvmax-pro-apk
           path: build/app/outputs/flutter-apk/app-*-release.apk
+          
