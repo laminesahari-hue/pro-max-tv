@@ -18,6 +18,8 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   late final AppScope app;
   late Future<void> _f;
+    final ScrollController _scrollCtrl = ScrollController();
+  
 
   List<Item> _live = [];
   List<Item> _featured = [];
@@ -55,13 +57,15 @@ class _HomePageState extends State<HomePage> {
       });
     });
   }
-
   @override
   void dispose() {
     _focusDebounce?.cancel();
     _autoTimer?.cancel();
+    _scrollCtrl.dispose();
     super.dispose();
   }
+  
+  
 
   List<Item> _topRecent(List<Item> list, int maxCount) {
     if (list.isEmpty) return [];
@@ -113,7 +117,14 @@ class _HomePageState extends State<HomePage> {
     _startAutoRotate();
   }
 
-  void _onSpotlightFocus(Item item) {
+    void _onSpotlightFocus(Item item) {
+    if (_scrollCtrl.hasClients && _scrollCtrl.offset > 0) {
+      _scrollCtrl.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    }
     final idx = _featured.indexWhere((x) => x.key == item.key);
     if (idx == -1 || idx == _heroIndex) return;
     _focusDebounce?.cancel();
@@ -123,7 +134,8 @@ class _HomePageState extends State<HomePage> {
         _startAutoRotate();
       }
     });
-  }
+    }
+  
 
   @override
   Widget build(BuildContext context) {
@@ -160,6 +172,7 @@ class _HomePageState extends State<HomePage> {
                 : null;
 
             return ListView(
+              controller: _scrollCtrl,
               padding: EdgeInsets.zero,
               cacheExtent: 300,
               children: [
@@ -209,14 +222,14 @@ class _HomePageState extends State<HomePage> {
                   ),
                 if (fewMovies.isNotEmpty)
                   _LandscapeRail(
-                    title: 'Quelques films',
+                    title: 'films',
                     items: fewMovies,
                     accent: neonGreen,
                     onTap: (i) => openItem(context, i),
                   ),
                 if (fewSeries.isNotEmpty)
                   _LandscapeRail(
-                    title: 'Quelques séries',
+                    title: 'séries',
                     items: fewSeries,
                     accent: neonGreen,
                     onTap: (i) => openItem(context, i),
