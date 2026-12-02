@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../core/models.dart';
@@ -16,29 +17,42 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late final AppScope app;
-  late Future<List<List<Item>>> _f;
-  Item? _spotlight;
+  late Future<void> _f;
+
+  List<Item> _live = [];
+  List<Item> _featured = [];
+  List<Item> _moviePool = [];
+  List<Item> _seriesPool = [];
+
+  int _heroIndex = 0;
+  int _movieOffset = 0;
+  int _seriesOffset = 0;
+
   Timer? _focusDebounce;
   Timer? _autoTimer;
-  List<Item> _lastFeatured = [];
 
   @override
   void initState() {
     super.initState();
     app = AppScope.of(context);
     _f = _load();
-    _startAutoRotate();
   }
 
   void _startAutoRotate() {
     _autoTimer?.cancel();
-    _autoTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted || _lastFeatured.length < 2) return;
-      final idx = _spotlight == null
-          ? 0
-          : _lastFeatured.indexWhere((x) => x.key == _spotlight!.key);
-      final nextIdx = (idx + 1) % _lastFeatured.length;
-      setState(() => _spotlight = _lastFeatured[nextIdx]);
+    _autoTimer = Timer.periodic(const Duration(seconds: 8), (_) {
+      if (!mounted) return;
+      setState(() {
+        if (_featured.length > 1) {
+          _heroIndex = (_heroIndex + 1) % _featured.length;
+        }
+        if (_moviePool.length > 6) {
+          _movieOffset = (_movieOffset + 6) % _moviePool.length;
+        }
+        if (_seriesPool.length > 6) {
+          _seriesOffset = (_seriesOffset + 6) % _seriesPool.length;
+        }
+      });
     });
   }
 
@@ -47,7 +61,26 @@ class _HomePageState extends State<HomePage> {
     _focusDebounce?.cancel();
     _autoTimer?.cancel();
     super.dispose();
-  }  Future<List<List<Item>>> _load({bool refresh = false}) async {
+  }
+
+  List<Item> _topRecent(List<Item> list, int maxCount) {
+    if (list.isEmpty) return [];
+    final copy = list.where((i) => i.image.isNotEmpty).toList();
+    copy.sort((a, b) => b.added.compareTo(a.added));
+    return copy.take(maxCount).toList();
+  }
+
+  List<Item> _sliceCircular(List<Item> pool, int offset, int count) {
+    if (pool.isEmpty) return [];
+    if (pool.length <= count) return pool;
+    final res = <Item>[];
+    for (int i = 0; i < count; i++) {
+      res.add(pool[(offset + i) % pool.length]);
+    }
+    return res;
+  }
+
+  Future<void> _load({bool refresh = false}) async {
     final st = app.store;
     final vod = st.get('show_vod', true)
         ? await app.repo.items(Kind.vod, refresh: refresh)
@@ -58,35 +91,45 @@ class _HomePageState extends State<HomePage> {
     final live = st.get('show_live', true)
         ? await app.repo.items(Kind.live, refresh: refresh)
         : <Item>[];
-    return [vod, ser, live];
-  }
 
-  List<Item> _fewRecent(List<Item> l, int count) =>
-      ([...l]..sort((a, b) => b.added.compareTo(a.added))).take(count).toList();
-  
-  List<Item> _heroItems(List<Item> vod, List<Item> ser) {
-    final topVod = _fewRecent(vod.where((i) => i.image.isNotEmpty).toList(), 5);
-    final topSer = _fewRecent(ser.where((i) => i.image.isNotEmpty).toList(), 5);
-    return [...topVod, ...topSer];
+    final topMovies = _topRecent(vod, 100);
+    final topSeries = _topRecent(ser, 100);
+
+    final rng = Random();
+    topMovies.shuffle(rng);
+    topSeries.shuffle(rng);
+
+    _live = live.take(12).toList();
+    _moviePool = topMovies;
+    _seriesPool = topSeries;
+    _featured = [
+      ...topMovies.take(4),
+      ...topSeries.take(4),
+    ];
+    _heroIndex = 0;
+    _movieOffset = 0;
+    _seriesOffset = 0;
+
+    _startAutoRotate();
   }
 
   void _onSpotlightFocus(Item item) {
-    if (_spotlight?.key == item.key) return;
+    final idx = _featured.indexWhere((x) => x.key == item.key);
+    if (idx == -1 || idx == _heroIndex) return;
     _focusDebounce?.cancel();
-    _focusDebounce = Timer(const Duration(milliseconds: 120), () {
+    _focusDebounce = Timer(const Duration(milliseconds: 150), () {
       if (mounted) {
-        setState(() => _spotlight = item);
+        setState(() => _heroIndex = idx);
         _startAutoRotate();
       }
     });
   }
-  
 
   @override
   Widget build(BuildContext context) {
     const neonGreen = Color(0xFF69F028);
 
-    return FutureBuilder<List<List<Item>>>(
+    return FutureBuilder<void>(
       future: _f,
       builder: (_, snap) {
         if (snap.connectionState != ConnectionState.done) {
@@ -101,35 +144,29 @@ class _HomePageState extends State<HomePage> {
           );
         }
 
-        final vod = snap.data![0], ser = snap.data![1], live = snap.data![2];
-
-        final fewMovies = _fewRecent(vod, 12);
-        final fewSeries = _fewRecent(ser, 12);
+        final fewMovies = _sliceCircular(_moviePool, _movieOffset, 6);
+        final fewSeries = _sliceCircular(_seriesPool, _seriesOffset, 6);
 
         return ValueListenableBuilder(
           valueListenable: app.store.user.listenable(),
           builder: (_, __, ___) {
             final st = app.store;
-            final cont = st.continueWatching().take(8).toList();
+            final cont = st.continueWatching().take(6).toList();
             final byKey = {for (final e in cont) e.item.key: e};
-            final recentLive = st.recentLive().take(8).toList();
-            final featured = _heroItems(vod, ser);
-            _lastFeatured = featured;
-            
-            
-            final activeItem = (_spotlight != null &&
-                    featured.any((x) => x.key == _spotlight!.key))
-                ? _spotlight!
-                : (featured.isNotEmpty ? featured.first : null);
+            final recentLive = st.recentLive().take(6).toList();
+
+            final activeItem = _featured.isNotEmpty
+                ? _featured[_heroIndex % _featured.length]
+                : null;
 
             return ListView(
               padding: EdgeInsets.zero,
-              cacheExtent: 600,
+              cacheExtent: 300,
               children: [
                 if (activeItem != null)
                   _FullscreenShowcase(
                     active: activeItem,
-                    items: featured,
+                    items: _featured,
                     accent: neonGreen,
                     onFocusItem: _onSpotlightFocus,
                     onTapItem: (item) => openItem(context, item),
@@ -163,12 +200,12 @@ class _HomePageState extends State<HomePage> {
                     accent: neonGreen,
                     onTap: (i) => openItem(context, i, channels: recentLive),
                   ),
-                if (!app.api.hasVod && live.isNotEmpty)
+                if (!app.api.hasVod && _live.isNotEmpty)
                   _LandscapeRail(
                     title: 'Chaînes en direct',
-                    items: live.take(12).toList(),
+                    items: _live,
                     accent: neonGreen,
-                    onTap: (i) => openItem(context, i, channels: live),
+                    onTap: (i) => openItem(context, i, channels: _live),
                   ),
                 if (fewMovies.isNotEmpty)
                   _LandscapeRail(
@@ -193,6 +230,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 }
+
 
 String _itemBackdrop(Item item) {
   final bg = item.raw['backdrop_path'];
