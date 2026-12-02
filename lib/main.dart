@@ -9,8 +9,8 @@ import 'data/catalog_repository.dart';
 import 'data/epg_service.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell.dart';
+import 'screens/splash_screen.dart';
 import 'services/source.dart';
-import 'splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,21 +34,13 @@ class _ProMaxAppState extends State<ProMaxApp> {
   Source? _api;
   CatalogRepository? _repo;
   EpgService? _epg;
-  bool _showSplash = true;
 
   @override
   void initState() {
     super.initState();
     final active = widget.store.active;
     if (active != null) _bind(active);
-
-    Timer(const Duration(seconds: 6), () {
-      if (mounted) {
-        setState(() => _showSplash = false);
-      }
-    });
   }
-
 
   void _bind(Profile p) {
     final api = buildSource(p);
@@ -96,6 +88,10 @@ class _ProMaxAppState extends State<ProMaxApp> {
   @override
   Widget build(BuildContext context) {
     const neonGreen = Color(0xFF69F028);
+    final mainScreen =
+        (_profile == null || _api == null || _repo == null || _epg == null)
+            ? ProfileFormScreen(first: true, onSave: _add)
+            : const Shell();
 
     return Shortcuts(
       shortcuts: <ShortcutActivator, Intent>{
@@ -108,7 +104,7 @@ class _ProMaxAppState extends State<ProMaxApp> {
             const ActivateIntent(),
       },
       child: MaterialApp(
-        title: 'TV Max Pro',
+        title: 'myTV max PRO',
         debugShowCheckedModeBanner: false,
         themeMode: ThemeMode.dark,
         darkTheme: ThemeData(
@@ -140,19 +136,7 @@ class _ProMaxAppState extends State<ProMaxApp> {
             child: child!,
           );
         },
-                home: _showSplash
-            ? SplashScreen(
-                nextScreen: (_profile == null ||
-                        _api == null ||
-                        _repo == null ||
-                        _epg == null)
-                    ? ProfileFormScreen(first: true, onSave: _add)
-                    : const Shell(),
-              )
-            : (_profile == null || _api == null || _repo == null || _epg == null)
-                ? ProfileFormScreen(first: true, onSave: _add)
-                : const Shell(),
-
+        home: SplashScreen(nextScreen: mainScreen),
       ),
     );
   }
