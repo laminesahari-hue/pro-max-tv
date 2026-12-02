@@ -889,10 +889,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
           if (backAct != 'none') {
             _runRemoteAction(backAct);
           }
-        
+         },
       
       
-      },
+      
       child: Scaffold(
         backgroundColor: Colors.black,
         body: Focus(
