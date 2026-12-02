@@ -530,11 +530,81 @@ class _PlayerScreenState extends State<PlayerScreen> {
     player.seek(clamped);
     _bumpControls();
   }
-
-    void _runRemoteAction(String action) {
+   
+     void _runRemoteAction(String action) {
     switch (action) {
+      case 'info_then_epg':
+        if (_live) {
+          if (_showInfo) {
+            _info?.cancel();
+            setState(() {
+              _showInfo = false;
+              _chanList = false;
+              _panel = true;
+            });
+          } else {
+            _showBanner();
+          }
+        } else {
+          _toggleControls();
+        }
+        break;
+      case 'show_info':
+        _showBanner();
+        break;
+      case 'epg_guide':
+        if (_live) {
+          setState(() {
+            _showInfo = false;
+            _chanList = false;
+            _panel = true;
+          });
+        } else {
+          _showBanner();
+        }
+        break;
+      case 'channel_list_then_folders':
+        if (_live) {
+          if (!_chanList && !_panel) {
+            setState(() {
+              _showInfo = false;
+              _show = false;
+              _chanList = true;
+            });
+          } else if (_chanList) {
+            _shiftCategory(1);
+          } else {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            }
+          }
+        } else {
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          }
+        }
+        break;
       case 'channel_list':
-        if (_live) setState(() => _chanList = true);
+        if (_live) {
+          setState(() {
+            _panel = false;
+            _chanList = true;
+          });
+        }
+        break;
+      case 'folder_list':
+        if (_live) {
+          setState(() {
+            _panel = false;
+            _chanList = true;
+          });
+          _shiftCategory(1);
+        }
+        break;
+      case 'last_channel':
+        if (_live && _prevIdx != null) {
+          _jumpToIndex(_prevIdx!);
+        }
         break;
       case 'channel_up':
         if (_live) _zap(1);
@@ -542,16 +612,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
       case 'channel_down':
         if (_live) _zap(-1);
         break;
-            case 'seek_back':
+      case 'seek_back':
         if (_live) {
           setState(() => _chanList = true);
-
         } else {
           _seekBy(-_step);
           _toggleControls(true);
         }
         break;
-
       case 'seek_forward':
         if (!_live) {
           _seekBy(_step);
@@ -561,13 +629,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
       case 'toggle_controls':
         _toggleControls(true);
         break;
-      case 'epg_guide':
-        _showBanner();
+      case 'play_pause':
+        player.playOrPause();
+        _toggleControls(true);
         break;
-               case 'toggle_fav':
+      case 'aspect_ratio':
+        _setFit((_fit + 1) % _fits.length);
+        break;
+      case 'toggle_fav':
         setState(() => _panel = true);
         break;
-
+      case 'exit_player':
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
+        break;
     }
   }
 
@@ -578,10 +654,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
         key == LogicalKeyboardKey.gameButtonA) {
       return 'rc_ok';
     }
+    if (key == LogicalKeyboardKey.escape ||
+        key == LogicalKeyboardKey.goBack ||
+        key == LogicalKeyboardKey.browserBack) {
+      return 'rc_back';
+    }
     if (key == LogicalKeyboardKey.arrowLeft) return 'rc_left';
     if (key == LogicalKeyboardKey.arrowRight) return 'rc_right';
     if (key == LogicalKeyboardKey.arrowUp) return 'rc_up';
     if (key == LogicalKeyboardKey.arrowDown) return 'rc_down';
+    if (key == LogicalKeyboardKey.contextMenu ||
+        key == LogicalKeyboardKey.settings) return 'rc_menu';
+    if (key == LogicalKeyboardKey.channelUp) return 'rc_ch_up';
+    if (key == LogicalKeyboardKey.channelDown) return 'rc_ch_down';
     return null;
   }
 
@@ -605,11 +690,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
           _toggleControls(false);
           return true;
         }
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
+        if (_showInfo) {
+          setState(() => _showInfo = false);
+          return true;
+        }
+        final backAct = app.store.get<String>(
+          'rc_back',
+          _live ? 'channel_list_then_folders' : 'exit_player',
+        );
+        if (backAct != 'none') {
+          _runRemoteAction(backAct);
         }
         return true;
       }
+
       if (_chanList) {
         if (key == LogicalKeyboardKey.arrowLeft) {
           _shiftCategory(-1);
@@ -641,22 +735,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
         return false;
       }
 
-
-
-      if (_panel) return false;
-
       if (_show) {
         _bumpControls();
         return false;
-      }
-
-      if (key == LogicalKeyboardKey.channelUp && _live) {
-        _zap(1);
-        return true;
-      }
-      if (key == LogicalKeyboardKey.channelDown && _live) {
-        _zap(-1);
-        return true;
       }
 
       final prefix = _keyPrefix(key);
@@ -679,14 +760,22 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _downKey = null;
         if (!_longHandled) {
           final defAct = prefix == 'rc_ok'
-              ? 'toggle_controls'
-              : prefix == 'rc_left'
-                  ? 'seek_back'
-                  : prefix == 'rc_right'
-                      ? 'seek_forward'
-                      : prefix == 'rc_up'
-                          ? 'channel_up'
-                          : 'channel_down';
+              ? 'info_then_epg'
+              : prefix == 'rc_back'
+                  ? 'channel_list_then_folders'
+                  : prefix == 'rc_left'
+                      ? 'seek_back'
+                      : prefix == 'rc_right'
+                          ? 'seek_forward'
+                          : prefix == 'rc_up'
+                              ? 'channel_up'
+                              : prefix == 'rc_down'
+                                  ? 'channel_down'
+                                  : prefix == 'rc_ch_up'
+                                      ? 'channel_up'
+                                      : prefix == 'rc_ch_down'
+                                          ? 'channel_down'
+                                          : 'toggle_controls';
           final act = app.store.get<String>(prefix, defAct);
           if (act != 'none') _runRemoteAction(act);
         }
@@ -697,8 +786,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
     return false;
   }
-   
-    
+ 
 
     
   
