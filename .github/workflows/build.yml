@@ -19,12 +19,12 @@ jobs:
           cache: true
       - name: Générer le dossier Android
         run: flutter create --platforms=android --org com.tvmaxpro --project-name tvmax_pro .
-      - name: Générer la bannière myTV max PRO et l'icône
+      - name: Générer la bannière myTV max PRO et l'icône Google TV
         run: |
           sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
-          mkdir -p assets android/app/src/main/res/drawable
+          mkdir -p assets android/app/src/main/res/drawable android/app/src/main/res/values android/app/src/main/res/mipmap-anydpi-v26
 
-          # Génération directe de la bannière myTV max PRO (640x360)
+          # 1. Bannière Android TV (640x360 -> 320x180)
           convert -size 640x360 xc:"#0A1633" \
             -fill none -stroke white -strokewidth 8 \
             -draw "roundrectangle 165,75 475,245 24,24" \
@@ -39,23 +39,56 @@ jobs:
             -annotate +439+228 "PRO" \
             PNG32:assets/banner.png
 
-          # Redimensionnement exact pour Android TV (320x180)
           convert assets/banner.png -resize 320x180! PNG32:android/app/src/main/res/drawable/banner.png
 
-          # Génération de l'icône carrée assortie (512x512)
+          # 2. Icône carrée pleine (512x512)
           convert -size 512x512 xc:"#0A1633" \
-            -fill none -stroke white -strokewidth 10 \
-            -draw "roundrectangle 56,95 456,335 32,32" \
+            -fill none -stroke white -strokewidth 9 \
+            -draw "roundrectangle 96,125 416,325 28,28" \
             -fill "#0A1633" -stroke none \
-            -draw "rectangle 240,295 475,380" \
-            -fill white -font DejaVu-Sans-Bold -pointsize 108 -gravity center \
-            -annotate +0-35 "myTV" \
-            -font DejaVu-Sans-Bold -pointsize 46 -gravity northwest \
-            -annotate +250+312 "max" \
-            -fill "#E51919" -draw "roundrectangle 368,304 462,368 15,15" \
-            -fill white -font DejaVu-Sans-Bold -pointsize 28 -gravity northwest \
-            -annotate +382+320 "PRO" \
+            -draw "rectangle 245,290 440,360" \
+            -fill white -font DejaVu-Sans-Bold -pointsize 88 -gravity center \
+            -annotate +0-28 "myTV" \
+            -font DejaVu-Sans-Bold -pointsize 38 -gravity northwest \
+            -annotate +252+302 "max" \
+            -fill "#E51919" -draw "roundrectangle 348,296 426,348 12,12" \
+            -fill white -font DejaVu-Sans-Bold -pointsize 22 -gravity northwest \
+            -annotate +360+310 "PRO" \
             PNG32:assets/icon.png
+
+          # 3. Foreground transparent pour icône adaptative Google TV (432x432)
+          convert -size 432x432 xc:none \
+            -fill none -stroke white -strokewidth 7 \
+            -draw "roundrectangle 96,115 336,275 22,22" \
+            -fill "#0A1633" -stroke none \
+            -draw "rectangle 210,248 355,305" \
+            -fill white -font DejaVu-Sans-Bold -pointsize 68 -gravity center \
+            -annotate +0-20 "myTV" \
+            -font DejaVu-Sans-Bold -pointsize 29 -gravity northwest \
+            -annotate +214+255 "max" \
+            -fill "#E51919" -draw "roundrectangle 288,250 348,290 10,10" \
+            -fill white -font DejaVu-Sans-Bold -pointsize 17 -gravity northwest \
+            -annotate +297+261 "PRO" \
+            PNG32:android/app/src/main/res/drawable/ic_launcher_foreground.png
+
+          # Couleur de fond adaptative (#0A1633)
+          cat << 'EOF' > android/app/src/main/res/values/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#0A1633</color>
+          </resources>
+          EOF
+
+          # Remplacer les icônes adaptatives par défaut de Flutter
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/*
+          cat << 'EOF' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://android.com">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
           for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
             mkdir -p android/app/src/main/res/$dir
@@ -65,7 +98,7 @@ jobs:
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|android:label="[^"]*"|android:label="myTV max PRO"|' $M
-          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>\n    <uses-feature android:name="android.software.leanback" android:required="false"/>\n    <application android:usesCleartextTraffic="true" android:banner="@drawable/banner"|' $M
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>\n    <uses-feature android:name="android.software.leanback" android:required="false"/>\n    <application android:usesCleartextTraffic="true" android:banner="@drawable/banner"|' $M
           sed -i 's|<category android:name="android.intent.category.LAUNCHER"/>|&\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>|' $M
           sed -i 's|</application>|    <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>\n    </application>|' $M
           sed -i 's|@drawable/launch_background|#0A1633|g' android/app/src/main/res/values/styles.xml
