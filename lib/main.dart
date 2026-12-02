@@ -9,7 +9,8 @@ import 'data/catalog_repository.dart';
 import 'data/epg_service.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell.dart';
-import 'screens/splash_screen.dart';
+import 'splash_screen.dart';
+
 import 'services/source.dart';
 
 Future<void> main() async {
