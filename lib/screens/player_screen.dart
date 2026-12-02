@@ -170,15 +170,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
       ),
     );
 
-            if (!kIsWeb) {
+                 if (!kIsWeb) {
       try {
         final dynamic dyn = player.platform;
-        dyn.setProperty('hwdec', useHw ? 'mediacodec-copy' : 'no');
+        dyn.setProperty('hwdec', useHw ? 'auto-safe' : 'no');
         dyn.setProperty('vo', 'gpu');
         dyn.setProperty('profile', 'fast');
-        dyn.setProperty('scale', 'bilinear');
-        dyn.setProperty('cscale', 'bilinear');
-        dyn.setProperty('dscale', 'bilinear');
         dyn.setProperty('reconnect', '1');
         dyn.setProperty('reconnect-streamed', '1');
         dyn.setProperty('reconnect-on-network-error', '1');
@@ -193,15 +190,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
           dyn.setProperty('demuxer-readahead-secs', '4.0');
           dyn.setProperty(
               'demuxer-max-bytes', '${sizes.elementAt(bufIdx)}MiB');
-          dyn.setProperty('demuxer-lavf-probesize', '350000');
-          dyn.setProperty('demuxer-lavf-analyzeduration', '0.5');
-          dyn.setProperty('deinterlace', 'auto');
           dyn.setProperty('framedrop', 'vo');
         } else {
           dyn.setProperty('demuxer-readahead-secs', '8');
         }
       } catch (_) {}
-            }
+                 }
     
     
 
