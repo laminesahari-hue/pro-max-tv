@@ -886,12 +886,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
             'rc_back',
             _live ? 'channel_list_then_folders' : 'exit_player',
           );
-          if (backAct != 'none') {
+                    if (backAct != 'none') {
             _runRemoteAction(backAct);
           }
-         },
-      
-      
+        }
+      },   
       
       child: Scaffold(
         backgroundColor: Colors.black,
