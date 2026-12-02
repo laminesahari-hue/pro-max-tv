@@ -170,38 +170,39 @@ class _PlayerScreenState extends State<PlayerScreen> {
       ),
     );
 
-        if (!kIsWeb) {
+            if (!kIsWeb) {
       try {
         final dynamic dyn = player.platform;
-        dyn.setProperty('hwdec', useHw ? 'mediacodec' : 'no');
+        dyn.setProperty('hwdec', useHw ? 'mediacodec-copy' : 'no');
+        dyn.setProperty('vo', 'gpu');
+        dyn.setProperty('profile', 'fast');
+        dyn.setProperty('scale', 'bilinear');
+        dyn.setProperty('cscale', 'bilinear');
+        dyn.setProperty('dscale', 'bilinear');
         dyn.setProperty('reconnect', '1');
         dyn.setProperty('reconnect-streamed', '1');
-        dyn.setProperty('reconnect-delay-max', '2');
-        dyn.setProperty('network-timeout', '8');
+        dyn.setProperty('reconnect-on-network-error', '1');
+        dyn.setProperty('reconnect-delay-max', '3');
+        dyn.setProperty('network-timeout', '15');
         dyn.setProperty('tls-verify', 'no');
-        dyn.setProperty('hls-bitrate', 'max');
-        dyn.setProperty('vid', 'auto');
-        dyn.setProperty('scale', 'spline36');
-        dyn.setProperty('cscale', 'spline36');
-        dyn.setProperty('dscale', 'mitchell');
-        dyn.setProperty('demuxer-max-back-bytes', '10MiB');
+        dyn.setProperty('demuxer-max-back-bytes', '16MiB');
 
         if (_live) {
           dyn.setProperty('cache', 'yes');
           dyn.setProperty('cache-pause', 'no');
-          dyn.setProperty('demuxer-readahead-secs', '1.0');
+          dyn.setProperty('demuxer-readahead-secs', '4.0');
           dyn.setProperty(
               'demuxer-max-bytes', '${sizes.elementAt(bufIdx)}MiB');
-          dyn.setProperty('demuxer-lavf-probesize', '1000000');
-          dyn.setProperty('demuxer-lavf-analyzeduration', '1.0');
-          dyn.setProperty('deinterlace', 'yes');
-          dyn.setProperty('video-sync', 'audio');
+          dyn.setProperty('demuxer-lavf-probesize', '350000');
+          dyn.setProperty('demuxer-lavf-analyzeduration', '0.5');
+          dyn.setProperty('deinterlace', 'auto');
           dyn.setProperty('framedrop', 'vo');
         } else {
-          dyn.setProperty('demuxer-readahead-secs', '6');
+          dyn.setProperty('demuxer-readahead-secs', '8');
         }
       } catch (_) {}
-        }
+            }
+    
     
 
     _subs.addAll(<StreamSubscription>[
