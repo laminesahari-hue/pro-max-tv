@@ -869,7 +869,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
+            onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         if (_panel || _chanList) {
           setState(() {
@@ -879,9 +879,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
           _focus.requestFocus();
         } else if (_show) {
           _toggleControls(false);
-        } else if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
+        } else if (_showInfo) {
+          setState(() => _showInfo = false);
+        } else {
+          final backAct = app.store.get<String>(
+            'rc_back',
+            _live ? 'channel_list_then_folders' : 'exit_player',
+          );
+          if (backAct != 'none') {
+            _runRemoteAction(backAct);
+          }
         }
+      },
+      
       },
       child: Scaffold(
         backgroundColor: Colors.black,
