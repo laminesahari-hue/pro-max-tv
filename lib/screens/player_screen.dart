@@ -1137,9 +1137,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: Colors.white12),
                       ),
-                      child: _item.logo.isNotEmpty
+                      child:_item.image.isNotEmpty
                           ? Image.network(
-                              _item.logo,
+                             _item.image,
                               fit: BoxFit.contain,
                               errorBuilder: (_, __, ___) => const Icon(
                                 Icons.live_tv,
