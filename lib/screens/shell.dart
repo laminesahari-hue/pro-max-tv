@@ -184,21 +184,45 @@ class _FloatingTopBar extends StatelessWidget {
 
       child: Row(
         children: [
-          RichText(
-            text: TextSpan(
-              style: const TextStyle(
+                  Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Text(
+              'myTV ',
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w900,
-                letterSpacing: 1.2,
                 color: Colors.white,
               ),
-              children: [
-                TextSpan(text: 'PRO', style: TextStyle(color: accent)),
-                const TextSpan(text: 'MAX'),
-                TextSpan(text: 'TV', style: TextStyle(color: accent)),
-              ],
             ),
-          ),
+            Text(
+              'max ',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: accent,
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE51919),
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: const Text(
+                'PRO',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                  letterSpacing: 0.8,
+                ),
+              ),
+            ),
+          ],
+        ),
+
           const Spacer(),
           Flexible(
             flex: 4,
