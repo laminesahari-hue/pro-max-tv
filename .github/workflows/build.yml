@@ -24,73 +24,26 @@ jobs:
           sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
           mkdir -p assets android/app/src/main/res/drawable android/app/src/main/res/values android/app/src/main/res/mipmap-anydpi-v26
 
-          convert -size 640x360 xc:"#0A1633" \
-            -fill none -stroke white -strokewidth 8 \
-            -draw "roundrectangle 165,75 475,245 24,24" \
-            -fill "#0A1633" -stroke none \
-            -draw "rectangle 325,215 510,275" \
-            -fill white -font DejaVu-Sans-Bold -pointsize 86 -gravity center \
-            -annotate +0-22 "myTV" \
-            -font DejaVu-Sans-Bold -pointsize 36 -gravity northwest \
-            -annotate +338+222 "max" \
-            -fill "#E51919" -draw "roundrectangle 428,216 498,264 12,12" \
-            -fill white -font DejaVu-Sans-Bold -pointsize 21 -gravity northwest \
-            -annotate +439+228 "PRO" \
-            PNG32:assets/banner.png
-
+          convert -size 640x360 xc:"#0A1633" -fill none -stroke white -strokewidth 8 -draw "roundrectangle 165,75 475,245 24,24" -fill "#0A1633" -stroke none -draw "rectangle 325,215 510,275" -fill white -font DejaVu-Sans-Bold -pointsize 86 -gravity center -annotate +0-22 "myTV" -font DejaVu-Sans-Bold -pointsize 36 -gravity northwest -annotate +338+222 "max" -fill "#E51919" -draw "roundrectangle 428,216 498,264 12,12" -fill white -font DejaVu-Sans-Bold -pointsize 21 -gravity northwest -annotate +439+228 "PRO" PNG32:assets/banner.png
           convert assets/banner.png -resize 320x180! PNG32:android/app/src/main/res/drawable/banner.png
 
-          convert -size 512x512 xc:"#0A1633" \
-            -fill none -stroke white -strokewidth 9 \
-            -draw "roundrectangle 96,125 416,325 28,28" \
-            -fill "#0A1633" -stroke none \
-            -draw "rectangle 245,290 440,360" \
-            -fill white -font DejaVu-Sans-Bold -pointsize 88 -gravity center \
-            -annotate +0-28 "myTV" \
-            -font DejaVu-Sans-Bold -pointsize 38 -gravity northwest \
-            -annotate +252+302 "max" \
-            -fill "#E51919" -draw "roundrectangle 348,296 426,348 12,12" \
-            -fill white -font DejaVu-Sans-Bold -pointsize 22 -gravity northwest \
-            -annotate +360+310 "PRO" \
-            PNG32:assets/icon.png
+          convert -size 512x512 xc:"#0A1633" -fill none -stroke white -strokewidth 9 -draw "roundrectangle 96,125 416,325 28,28" -fill "#0A1633" -stroke none -draw "rectangle 245,290 440,360" -fill white -font DejaVu-Sans-Bold -pointsize 88 -gravity center -annotate +0-28 "myTV" -font DejaVu-Sans-Bold -pointsize 38 -gravity northwest -annotate +252+302 "max" -fill "#E51919" -draw "roundrectangle 348,296 426,348 12,12" -fill white -font DejaVu-Sans-Bold -pointsize 22 -gravity northwest -annotate +360+310 "PRO" PNG32:assets/icon.png
 
-          convert -size 432x432 xc:none \
-            -fill none -stroke white -strokewidth 7 \
-            -draw "roundrectangle 96,115 336,275 22,22" \
-            -fill "#0A1633" -stroke none \
-            -draw "rectangle 210,248 355,305" \
-            -fill white -font DejaVu-Sans-Bold -pointsize 68 -gravity center \
-            -annotate +0-20 "myTV" \
-            -font DejaVu-Sans-Bold -pointsize 29 -gravity northwest \
-            -annotate +214+255 "max" \
-            -fill "#E51919" -draw "roundrectangle 288,250 348,290 10,10" \
-            -fill white -font DejaVu-Sans-Bold -pointsize 17 -gravity northwest \
-            -annotate +297+261 "PRO" \
-            PNG32:android/app/src/main/res/drawable/ic_launcher_foreground.png
+          convert -size 432x432 xc:none -fill none -stroke white -strokewidth 7 -draw "roundrectangle 96,115 336,275 22,22" -fill "#0A1633" -stroke none -draw "rectangle 210,248 355,305" -fill white -font DejaVu-Sans-Bold -pointsize 68 -gravity center -annotate +0-20 "myTV" -font DejaVu-Sans-Bold -pointsize 29 -gravity northwest -annotate +214+255 "max" -fill "#E51919" -draw "roundrectangle 288,250 348,290 10,10" -fill white -font DejaVu-Sans-Bold -pointsize 17 -gravity northwest -annotate +297+261 "PRO" PNG32:android/app/src/main/res/drawable/ic_launcher_foreground.png
 
-          cat << 'EOF' > android/app/src/main/res/values/ic_launcher_background.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <color name="ic_launcher_background">#0A1633</color>
-          </resources>
-          EOF
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_background">#0A1633</color>\n</resources>\n' > android/app/src/main/res/values/ic_launcher_background.xml
 
           rm -f android/app/src/main/res/mipmap-anydpi-v26/*
-          cat << 'EOF' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/ic_launcher_background"/>
-              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-          </adaptive-icon>
-          EOF
+          URI="http://schemas.""://android.com"
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="%s">\n  <background android:drawable="@color/ic_launcher_background"/>\n  <foreground android:drawable="@drawable/ic_launcher_foreground"/>\n</adaptive-icon>\n' "$URI" > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
           for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
             mkdir -p android/app/src/main/res/$dir
             convert assets/icon.png -resize 192x192! PNG32:android/app/src/main/res/$dir/ic_launcher.png
           done
-            - name: Nom, Internet, HTTP en clair, Google TV et Désactivation Impeller
-          run: |
+      - name: Nom, Internet, HTTP en clair, Google TV et Désactivation Impeller
+        run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|android:label="[^"]*"|android:label="myTV max PRO"|' $M
           sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>\n    <uses-feature android:name="android.software.leanback" android:required="false"/>\n    <application android:usesCleartextTraffic="true" android:banner="@drawable/banner"|' $M
