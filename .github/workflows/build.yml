@@ -94,7 +94,7 @@ jobs:
             mkdir -p android/app/src/main/res/$dir
             convert assets/icon.png -resize 192x192! PNG32:android/app/src/main/res/$dir/ic_launcher.png
           done
-      - name: Nom, Internet, HTTP en clair, Google TV et Désactivation Impeller
+       - name: Nom, Internet, HTTP en clair, Google TV et Désactivation Impeller
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|android:label="[^"]*"|android:label="myTV max PRO"|' $M
