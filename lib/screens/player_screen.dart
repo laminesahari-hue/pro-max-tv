@@ -904,17 +904,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
               children: <Widget>[
                 const ColoredBox(color: Colors.black),
 
-                // Flux vidéo
-                AnimatedOpacity(
-                  opacity: _started ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 180),
-                  child: Video(
-                    controller: controller,
-                    fit: _fits[_fit],
-                    fill: Colors.black,
-                    controls: NoVideoControls,
-                  ),
+               // Flux vidéo
+                Video(
+                  controller: controller,
+                  fit: _fits[_fit],
+                  fill: Colors.black,
+                  controls: NoVideoControls,
                 ),
+
+                
 
                 // Chargement
                 if (_buffering && _error == null)
