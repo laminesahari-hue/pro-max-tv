@@ -7,7 +7,12 @@ import '../core/models.dart';
 import '../core/store.dart';
 import '../services/source.dart';
 
-String _norm(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+String _norm(String s) {
+  var t = s.toLowerCase();
+  t = t.replaceAll(RegExp(r'^(ar|dz|ma|tn|eg|sa|ae|kw|qa|lb|iq|jo|sy|ps|ye|om|bh|ly|mr|sd|fr|be|ch|uk|us|it|es|de|tr|pt|nl|ca|eu)\s*[:|\-]\s*'), '');
+  t = t.replaceAll(RegExp(r'\b(fhd|uhd|4k|hd|sd|hevc|h265|h264|vip|raw|backup|secours)\b'), '');
+  return t.replaceAll(RegExp(r'[^a-z0-9\u0600-\u06FF]'), '');
+}
 
 String _unesc(String s) {
   var t = s.trim();
@@ -52,8 +57,11 @@ Map<String, dynamic> _parseXmltv(List<dynamic> args) {
   final chRe = RegExp(r'<channel\s+id="([^"]*)"[^>]*>(.*?)</channel>', dotAll: true);
   final dnRe = RegExp(r'<display-name[^>]*>(.*?)</display-name>', dotAll: true);
   for (final m in chRe.allMatches(text)) {
+    final cid = _unesc(m[1]!).toLowerCase();
+    names[_norm(cid)] = cid;
     for (final n in dnRe.allMatches(m[2]!)) {
-      names[_norm(_unesc(n[1]!))] = _unesc(m[1]!).toLowerCase();
+      final nn = _norm(_unesc(n[1]!));
+      if (nn.isNotEmpty) names[nn] = cid;
     }
   }
 
@@ -97,6 +105,23 @@ class EpgService {
   final Source api;
   EpgService(this.store, this.api);
 
+  // Sources EPG XMLTV gratuites intégrées pour les chaînes arabes (MENA / Maghreb / Moyen-Orient)
+  static const List<String> _defaultArabicEpgUrls = <String>[
+    'https://open-epg.com',
+    'https://open-epg.com',
+    'https://open-epg.com',
+    'https://open-epg.com',
+    'https://open-epg.com',
+    'https://open-epg.com',
+    'https://open-epg.com',
+    'https://open-epg.com',
+  ];
+
+  List<String> get _allEpgUrls => <String>{
+        ...store.epgUrls,
+        if (store.get<bool>('epg_arabic_free', true)) ..._defaultArabicEpgUrls,
+      }.toList();
+
   Map<String, List<Programme>> _byId = {};
   Map<String, String> _names = {};
   final _srv = <String, _Cached>{};
@@ -122,7 +147,7 @@ class EpgService {
         _load(await compute(_decodeJson, raw) as Map);
       } catch (_) {}
     }
-    if (store.epgUrls.isEmpty) return;
+    if (_allEpgUrls.isEmpty) return;
     final ts = store.catalog.get('epg_xml_ts') as int?;
     final mode = store.get<String>('update_mode', 'daily');
     final age = ts == null ? 1 << 40 : DateTime.now().millisecondsSinceEpoch - ts;
@@ -132,15 +157,15 @@ class EpgService {
     if (stale) refreshXml();
   }
 
-  /// Télécharge toutes les sources XMLTV et renvoie le nombre de chaînes avec programme.
+  /// Télécharge toutes les sources XMLTV (utilisateur + EPG arabe gratuit) et renvoie le nombre de chaînes.
   Future<int> refreshXml() async {
-    final urls = store.epgUrls;
+    final urls = _allEpgUrls;
     if (urls.isEmpty) return 0;
     final merged = <String, List<dynamic>>{};
     final names = <String, String>{};
     for (final u in urls) {
       try {
-        final r = await http.get(Uri.parse(u)).timeout(const Duration(seconds: 180));
+        final r = await http.get(Uri.parse(u)).timeout(const Duration(seconds: 60));
         if (r.statusCode != 200) continue;
         final res = await compute(
             _parseXmltv, <dynamic>[r.bodyBytes, DateTime.now().millisecondsSinceEpoch]);
