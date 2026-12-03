@@ -444,18 +444,7 @@ async function send(){
                 : const Text('Ajouter'),
           ),
         ),
-        if (widget.first) ...[
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.live_tv),
-              label: const Text('Essayer les chaînes gratuites'),
-              onPressed: () => _completeSave(const Profile(
-                  id: 'free', name: 'Chaînes gratuites', type: 'free')),
-            ),
-          ),
-        ],
+        
       ]),
     );
   }
