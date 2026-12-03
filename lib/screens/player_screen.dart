@@ -1098,16 +1098,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
       );
     }
 
-    return Container(
+        return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-      decoration: BoxDecoration(
-        color: const Color(0xF00B101C),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white12, width: 1.2),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(color: Colors.black54, blurRadius: 16, offset: Offset(0, 6)),
-        ],
-      ),
+          
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
