@@ -24,7 +24,6 @@ jobs:
           sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
           mkdir -p assets android/app/src/main/res/drawable android/app/src/main/res/values android/app/src/main/res/mipmap-anydpi-v26
 
-          # 1. Bannière Android TV (640x360 -> 320x180)
           convert -size 640x360 xc:"#0A1633" \
             -fill none -stroke white -strokewidth 8 \
             -draw "roundrectangle 165,75 475,245 24,24" \
@@ -41,7 +40,6 @@ jobs:
 
           convert assets/banner.png -resize 320x180! PNG32:android/app/src/main/res/drawable/banner.png
 
-          # 2. Icône carrée pleine (512x512)
           convert -size 512x512 xc:"#0A1633" \
             -fill none -stroke white -strokewidth 9 \
             -draw "roundrectangle 96,125 416,325 28,28" \
@@ -56,7 +54,6 @@ jobs:
             -annotate +360+310 "PRO" \
             PNG32:assets/icon.png
 
-          # 3. Foreground transparent pour icône adaptative Google TV (432x432)
           convert -size 432x432 xc:none \
             -fill none -stroke white -strokewidth 7 \
             -draw "roundrectangle 96,115 336,275 22,22" \
@@ -71,7 +68,6 @@ jobs:
             -annotate +297+261 "PRO" \
             PNG32:android/app/src/main/res/drawable/ic_launcher_foreground.png
 
-          # Couleur de fond adaptative (#0A1633)
           cat << 'EOF' > android/app/src/main/res/values/ic_launcher_background.xml
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
@@ -79,11 +75,10 @@ jobs:
           </resources>
           EOF
 
-          # Remplacer les icônes adaptatives par défaut de Flutter
           rm -f android/app/src/main/res/mipmap-anydpi-v26/*
           cat << 'EOF' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           <?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+          <adaptive-icon xmlns:android="http://android.com">
               <background android:drawable="@color/ic_launcher_background"/>
               <foreground android:drawable="@drawable/ic_launcher_foreground"/>
           </adaptive-icon>
@@ -94,7 +89,7 @@ jobs:
             mkdir -p android/app/src/main/res/$dir
             convert assets/icon.png -resize 192x192! PNG32:android/app/src/main/res/$dir/ic_launcher.png
           done
-       - name: Nom, Internet, HTTP en clair, Google TV et Désactivation Impeller
+      - name: Nom, Internet, HTTP en clair, Google TV et Désactivation Impeller
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|android:label="[^"]*"|android:label="myTV max PRO"|' $M
@@ -103,14 +98,14 @@ jobs:
           sed -i 's|</application>|    <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>\n    </application>|' $M
           sed -i 's|@drawable/launch_background|#0A1633|g' android/app/src/main/res/values/styles.xml
           sed -i 's|@drawable/launch_background|#0A1633|g' android/app/src/main/res/values-night/styles.xml || true
-          - name: Désactiver R8 / Proguard pour protéger media_kit
-            run: |
+      - name: Désactiver R8 / Proguard pour protéger media_kit
+        run: |
           cat << 'EOF' > android/app/proguard-rules.pro
-             -keep class com.alexmercerind.media_kit_video.** { *; }
-              -keep class com.alexmercerind.mediakitandroidhelper.** { *; }
-               -dontwarn com.alexmercerind.**
-           EOF
-            if [ -f android/app/build.gradle.kts ]; then
+          -keep class com.alexmercerind.media_kit_video.** { *; }
+          -keep class com.alexmercerind.mediakitandroidhelper.** { *; }
+          -dontwarn com.alexmercerind.**
+          EOF
+          if [ -f android/app/build.gradle.kts ]; then
             sed -i 's/isMinifyEnabled = true/isMinifyEnabled = false/g' android/app/build.gradle.kts
             sed -i 's/isShrinkResources = true/isShrinkResources = false/g' android/app/build.gradle.kts
           fi
@@ -118,7 +113,6 @@ jobs:
             sed -i 's/minifyEnabled true/minifyEnabled false/g' android/app/build.gradle
             sed -i 's/shrinkResources true/shrinkResources false/g' android/app/build.gradle
           fi
-          
       - run: flutter pub get
       - name: Build APK léger (un fichier par architecture)
         run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
