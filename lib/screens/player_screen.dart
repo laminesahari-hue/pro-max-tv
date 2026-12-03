@@ -1001,10 +1001,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
                 // Bannière info zapping / EPG
                 if (_live && (_showInfo || _show) && !_chanList)
-                  Positioned(
-                    left: 24,
-                    right: 24,
-                    bottom: _show ? 88 : 24,
+                  Positioned(                     left: 0,
+                    right: 0,
+                    bottom: _show ? 82 : 0,
+
                     child: _buildLiveHeader(),
                   ),
 
@@ -1098,8 +1098,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
       );
     }
 
-        return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            return Container(
+      padding: const EdgeInsets.fromLTRB(32, 48, 32, 24),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: <Color>[
+            Color(0xEE000000),
+            Color(0x99000000),
+            Colors.transparent,
+          ],
+        ),
+      ),
+              
           
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
