@@ -101,6 +101,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   int _gen = 0;
   bool _show = false, _showInfo = false, _buffering = true;
       bool _chanList = false;
+    bool _focusFolders = false;
+  
   bool _panel = false;
 
   bool _started = false;
@@ -692,36 +694,33 @@ class _PlayerScreenState extends State<PlayerScreen> {
         return true;
       }
 
-      if (_chanList) {
+            if (_chanList) {
         if (key == LogicalKeyboardKey.arrowLeft) {
-          _shiftCategory(-1);
-          return true;
+          if (!_focusFolders && _cats.isNotEmpty) {
+            setState(() => _focusFolders = true);
+            return true;
+          }
         }
         if (key == LogicalKeyboardKey.arrowRight) {
-          setState(() {
-            _chanList = false;
-            _panel = true;
-          });
-          return true;
+          if (_focusFolders) {
+            setState(() => _focusFolders = false);
+            return true;
+          }
         }
         return false;
       }
 
       if (_panel) {
         if (key == LogicalKeyboardKey.arrowLeft) {
-          setState(() {
-            _panel = false;
-            _chanList = true;
-          });
-          return true;
-        }
-        if (key == LogicalKeyboardKey.arrowRight) {
           setState(() => _panel = false);
           _focus.requestFocus();
           return true;
         }
         return false;
       }
+      
+
+      
 
       if (_show) {
         _bumpControls();
@@ -1019,18 +1018,27 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ),
 
                                 
-                  
-
-                // Étape 1 : Colonne Chaînes + EPG (se décale à 220px si Dossiers ouvert)
+                                  // Double colonne : Dossiers (220px) + Chaînes (360px)
                 if (_live && _chanList)
                   Positioned(
                     left: 0,
-
                     top: 0,
                     bottom: 0,
-                    width: 390,
-                    child: _buildChannelDrawer(),
+                    width: _focusFolders ? 580 : 390,
+                    child: Row(
+                      children: <Widget>[
+                        if (_focusFolders)
+                          SizedBox(
+                            width: 220,
+                            child: _buildFoldersColumn(),
+                          ),
+                        Expanded(
+                          child: _buildChannelDrawer(),
+                        ),
+                      ],
+                    ),
                   ),
+                
 
 
                 // Panneau latéral droit : Audio, Sous-titres, Qualité & Format
@@ -1583,6 +1591,80 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   // --- PANNEAU DROIT : AUDIO, SOUS-TITRES, QUALITÉ & FORMAT ---
+    Widget _buildFoldersColumn() {
+    return Container(
+      color: const Color(0xFA090D16),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 12, 10),
+              child: Text(
+                'DOSSIERS',
+                style: TextStyle(
+                  color: _kNeon,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: _cats.length,
+                itemBuilder: (context, i) {
+                  final cat = _cats[i];
+                  final selected = cat.id == _selectedCat;
+                  return Focus(
+                    autofocus: selected,
+                    child: Builder(
+                      builder: (ctx) {
+                        final hasFocus = Focus.of(ctx).hasFocus;
+                        return InkWell(
+                          onTap: () {
+                            setState(() {
+                              _selectedCat = cat.id;
+                              _focusFolders = false;
+                            });
+                          },
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: hasFocus
+                                  ? _kNeon.withOpacity(0.25)
+                                  : (selected ? Colors.white10 : Colors.transparent),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: hasFocus ? _kNeon : Colors.transparent,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Text(
+                              cat.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: hasFocus || selected ? _kNeon : Colors.white,
+                                fontWeight: hasFocus || selected ? FontWeight.bold : FontWeight.normal,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildTracksPanel() {
     final audios = player.state.tracks.audio
         .where((t) => t.id != 'auto' && t.id != 'no')
@@ -1606,27 +1688,49 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ),
           ),
         );
-
     Widget radioRow(String label, bool selected, VoidCallback onTap,
         {bool autofocus = false}) {
-      return ListTile(
+      return Focus(
         autofocus: autofocus,
-        focusColor: _kNeon.withOpacity(0.28),
-        dense: true,
-        title: Text(
-          label,
-          style: TextStyle(
-            color: selected ? _kNeon : Colors.white,
-            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-            fontSize: 14,
-          ),
+        child: Builder(
+          builder: (ctx) {
+            final hasFocus = Focus.of(ctx).hasFocus;
+            return InkWell(
+              onTap: onTap,
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: hasFocus ? _kNeon.withOpacity(0.25) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: hasFocus ? _kNeon : Colors.transparent,
+                    width: 1.5,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          color: hasFocus || selected ? _kNeon : Colors.white,
+                          fontWeight: hasFocus || selected ? FontWeight.bold : FontWeight.normal,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    if (selected)
+                      const Icon(Icons.check, color: _kNeon, size: 18),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
-        trailing: selected
-            ? const Icon(Icons.check, color: _kNeon, size: 18)
-            : null,
-        onTap: onTap,
       );
     }
+    
 
     return Container(
       color: const Color(0xF5111726),
