@@ -7,6 +7,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../core/profile.dart';
 import '../services/source.dart';
 import '../widgets/tv_field.dart';
+import 'shell.dart';
+
 
 class ProfileFormScreen extends StatefulWidget {
   final void Function(Profile) onSave;
@@ -136,8 +138,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
 
             if (mounted) {
               setState(() => _loading = false);
-              widget.onSave(p);
-              if (!widget.first) Navigator.of(context).pop(); 
+              _completeSave(p);
             }
           } else {
             req.response.statusCode = HttpStatus.notFound;
@@ -255,7 +256,18 @@ async function send(){
     final h = Uri.tryParse(_url.trim())?.host ?? '';
     return h.isEmpty ? 'Ma source' : h;
   }
-
+  void _completeSave(Profile p) {
+    widget.onSave(p);
+    if (!mounted) return;
+    if (widget.first) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const Shell()),
+      );
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+  
   Future<void> _submit() async {
     final mac = _mac.trim().toUpperCase();
     var url = _url.trim();
@@ -289,7 +301,8 @@ async function send(){
     });
     try {
       await buildSource(p).validate();
-      widget.onSave(p);
+      _completeSave(p);
+      
     } catch (e) {
       if (mounted) {
         setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
@@ -438,7 +451,7 @@ async function send(){
             child: OutlinedButton.icon(
               icon: const Icon(Icons.live_tv),
               label: const Text('Essayer les chaînes gratuites'),
-              onPressed: () => widget.onSave(const Profile(
+              onPressed: () => _completeSave(const Profile(
                   id: 'free', name: 'Chaînes gratuites', type: 'free')),
             ),
           ),
