@@ -163,39 +163,26 @@ class _PlayerScreenState extends State<PlayerScreen> {
         bufferSize: sizes.elementAt(bufIdx) * 1024 * 1024,
       ),
     );
-    controller = VideoController(
+        controller = VideoController(
       player,
-      configuration: VideoControllerConfiguration(
-        enableHardwareAcceleration: useHw,
+      configuration: const VideoControllerConfiguration(
+        enableHardwareAcceleration: false,
       ),
     );
 
-                 if (!kIsWeb) {
+    if (!kIsWeb) {
       try {
         final dynamic dyn = player.platform;
-        dyn.setProperty('hwdec', useHw ? 'auto-safe' : 'no');
-        dyn.setProperty('vo', 'gpu');
-        dyn.setProperty('profile', 'fast');
+        dyn.setProperty('hwdec', 'no');
         dyn.setProperty('reconnect', '1');
         dyn.setProperty('reconnect-streamed', '1');
         dyn.setProperty('reconnect-on-network-error', '1');
         dyn.setProperty('reconnect-delay-max', '3');
         dyn.setProperty('network-timeout', '15');
         dyn.setProperty('tls-verify', 'no');
-        dyn.setProperty('demuxer-max-back-bytes', '16MiB');
-
-        if (_live) {
-          dyn.setProperty('cache', 'yes');
-          dyn.setProperty('cache-pause', 'no');
-          dyn.setProperty('demuxer-readahead-secs', '4.0');
-          dyn.setProperty(
-              'demuxer-max-bytes', '${sizes.elementAt(bufIdx)}MiB');
-          dyn.setProperty('framedrop', 'vo');
-        } else {
-          dyn.setProperty('demuxer-readahead-secs', '8');
-        }
       } catch (_) {}
-                 }
+    }
+    
     
     
 
