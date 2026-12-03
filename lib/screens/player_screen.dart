@@ -1128,16 +1128,28 @@ class _PlayerScreenState extends State<PlayerScreen> {
               ),
             ),
           ),
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: const Color(0xFF151C2C),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.white12),
-            ),
-            child: const Icon(Icons.live_tv, color: _kNeon, size: 28),
-          ),
+                              Container(
+                      width: 56,
+                      height: 56,
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF151C2C),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white12),
+                      ),
+                      child: _item.poster.isNotEmpty
+                          ? Image.network(
+                              _item.poster,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.live_tv,
+                                color: _kNeon,
+                                size: 28,
+                              ),
+                            )
+                          : const Icon(Icons.live_tv, color: _kNeon, size: 28),
+                    ),
+          
           const SizedBox(width: 16),
           Expanded(
             child: Column(
