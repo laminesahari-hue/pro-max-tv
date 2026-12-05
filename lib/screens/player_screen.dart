@@ -169,17 +169,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
         bufferSize: sizes.elementAt(bufIdx) * 1024 * 1024,
       ),
     );
-        controller = VideoController(
+            controller = VideoController(
       player,
-      configuration: const VideoControllerConfiguration(
-        enableHardwareAcceleration: false,
+      configuration: VideoControllerConfiguration(
+        enableHardwareAcceleration: useHw,
       ),
     );
 
     if (!kIsWeb) {
       try {
         final dynamic dyn = player.platform;
-        dyn.setProperty('hwdec', 'no');
+        dyn.setProperty('hwdec', useHw ? 'mediacodec-copy' : 'no');
+        dyn.setProperty('deinterlace', 'auto');
+        dyn.setProperty('video-sync', 'audio');
+        
         dyn.setProperty('reconnect', '1');
         dyn.setProperty('reconnect-streamed', '1');
         dyn.setProperty('reconnect-on-network-error', '1');
