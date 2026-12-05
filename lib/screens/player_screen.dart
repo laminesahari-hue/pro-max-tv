@@ -1556,9 +1556,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               ),
                               clipBehavior: Clip.antiAlias,
                               alignment: Alignment.center,
-                              child: ch.logo.isNotEmpty
+                              child: ch.image.isNotEmpty
                                   ? Image.network(
-                                      ch.logo,
+                                      ch.image,
                                       width: 34,
                                       height: 34,
                                       fit: BoxFit.contain,
