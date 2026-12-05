@@ -83,6 +83,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
   final _subs = <StreamSubscription>[];
   final _focus = FocusNode();
   final _playFocus = FocusNode();
+  final _foldersFocus = FocusNode();
+  final _channelsFocus = FocusNode();
+  final _panelFocus = FocusNode();
+  
   Timer? _hide, _save, _info, _abr, _digitTimer, _zapDebounce;
   Timer? _longTimer;
   LogicalKeyboardKey? _downKey;
@@ -665,50 +669,30 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final key = event.logicalKey;
 
     if (event is KeyDownEvent) {
-      if (key == LogicalKeyboardKey.escape ||
-          key == LogicalKeyboardKey.goBack ||
-          key == LogicalKeyboardKey.browserBack) {
-        if (_panel || _chanList) {
-          setState(() {
-            _panel = false;
-            _chanList = false;
-          });
-          _focus.requestFocus();
-          return true;
-        }
-        if (_show) {
-          _toggleControls(false);
-          return true;
-        }
-        if (_showInfo) {
-          setState(() => _showInfo = false);
-          return true;
-        }
-        final backAct = app.store.get<String>(
-          'rc_back',
-          _live ? 'channel_list_then_folders' : 'exit_player',
-        );
-        if (backAct != 'none') {
-          _runRemoteAction(backAct);
-        }
-        return true;
-      }
+      
 
-            if (_chanList) {
+                  if (_chanList) {
         if (key == LogicalKeyboardKey.arrowLeft) {
           if (!_focusFolders && _cats.isNotEmpty) {
             setState(() => _focusFolders = true);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _foldersFocus.requestFocus();
+            });
             return true;
           }
         }
         if (key == LogicalKeyboardKey.arrowRight) {
           if (_focusFolders) {
             setState(() => _focusFolders = false);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _channelsFocus.requestFocus();
+            });
             return true;
           }
         }
         return false;
-      }
+                  }
+      
 
       if (_panel) {
         if (key == LogicalKeyboardKey.arrowLeft) {
@@ -848,6 +832,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
     
     _focus.dispose();
     _playFocus.dispose();
+    _foldersFocus.dispose();
+    _channelsFocus.dispose();
+    _panelFocus.dispose();
+    
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
@@ -1026,30 +1014,45 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     bottom: 0,
                     width: _focusFolders ? 580 : 390,
                     child: Row(
-                      children: <Widget>[
-                        if (_focusFolders)
-                          SizedBox(
-                            width: 220,
+                                        children: <Widget>[
+                    if (_focusFolders)
+                      SizedBox(
+                        width: 220,
+                        child: FocusTraversalGroup(
+                          child: Focus(
+                            focusNode: _foldersFocus,
                             child: _buildFoldersColumn(),
                           ),
-                        Expanded(
+                        ),
+                      ),
+                    Expanded(
+                      child: FocusTraversalGroup(
+                        child: Focus(
+                          focusNode: _channelsFocus,
                           child: _buildChannelDrawer(),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                
+                  ],
+                ),
+              ),
 
-
-                // Panneau latéral droit : Audio, Sous-titres, Qualité & Format
-                if (_panel)
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: _panelW,
+            // Panneau latéral droit : Audio, Sous-titres, Qualité & Favoris
+            if (_panel)
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                width: _panelW,
+                child: FocusTraversalGroup(
+                  child: Focus(
+                    focusNode: _panelFocus,
+                    autofocus: true,
                     child: _buildTracksPanel(),
                   ),
+                ),
+              ),
+                
               ],
             ),
           ),
