@@ -95,7 +95,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   late List<Item> _allChannels;
   List<Cat> _cats = <Cat>[];
   String _selectedCat = 'all';
-
+  final Map<int, Programme> _epgNowProg = <int, Programme>{};
   final Map<int, String> _epgNowTitles = <int, String>{};
   final Set<int> _epgLoading = <int>{};
 
@@ -182,6 +182,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
         dyn.setProperty('hwdec', useHw ? 'mediacodec-copy' : 'no');
         dyn.setProperty('deinterlace', 'auto');
         dyn.setProperty('video-sync', 'audio');
+                // Décodage audio complet (FFmpeg + Passthrough AC3 / EAC3 / DTS / TrueHD)
+        dyn.setProperty('audio-channels', 'auto');
+        dyn.setProperty('ad-lavc-downmix', 'yes');
+        dyn.setProperty('audio-normalize-downmix', 'yes');
+        if (st.get<bool>('audio_passthrough', false)) {
+          dyn.setProperty('audio-spdif', 'ac3,eac3,dts,dts-hd,truehd');
+        }
+        
         
         dyn.setProperty('reconnect', '1');
         dyn.setProperty('reconnect-streamed', '1');
@@ -319,6 +327,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (!mounted) return;
       if (l.isNotEmpty) {
         _epgNowTitles[ch.id] = l.first.title;
+        _epgNowProg[ch.id] = l.first;
+        
       }
       if (ch.id == _item.id) {
         setState(() => _progs = l);
@@ -334,6 +344,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (!mounted) return;
       setState(() {
         _epgNowTitles[ch.id] = l.isNotEmpty ? l.first.title : '';
+        if (l.isNotEmpty) _epgNowProg[ch.id] = l.first;
+        
       });
     }).catchError((_) {
       _epgLoading.remove(ch.id);
@@ -1482,114 +1494,153 @@ class _PlayerScreenState extends State<PlayerScreen> {
               child: ListView.builder(
                 itemCount: filtered.length,
                 itemBuilder: (_, i) {
-                  final ch = filtered[i];
-                  final realIdx = _allChannels.indexWhere((x) => x.id == ch.id);
-                  final selected = realIdx == _idx;
-                  _ensureRowEpg(ch);
-                  final epgTitle = _epgNowTitles[ch.id] ?? '';
+                  
+               final ch = filtered[i];
+            final realIdx = _allChannels.indexWhere((x) => x.id == ch.id);
+            final selected = realIdx == _idx;
+            _ensureRowEpg(ch);
+            final prog = _epgNowProg[ch.id];
+            final epgTitle = prog?.title ?? _epgNowTitles[ch.id] ?? '';
+            double? progRatio;
+            if (prog != null) {
+              final total = prog.end.difference(prog.start).inSeconds;
+              final elapsed = DateTime.now().difference(prog.start).inSeconds;
+              if (total > 0) progRatio = (elapsed / total).clamp(0.0, 1.0);
+            }
 
-                                    return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    child: Focus(
-                      autofocus: selected,
-                      onKeyEvent: (node, event) {
-                        if (event is KeyDownEvent &&
-                            (event.logicalKey == LogicalKeyboardKey.select ||
-                             event.logicalKey == LogicalKeyboardKey.enter ||
-                             event.logicalKey == LogicalKeyboardKey.numpadEnter ||
-                             event.logicalKey == LogicalKeyboardKey.gameButtonA)) {
-                          _jumpToIndex(realIdx);
-                          return KeyEventResult.handled;
-                        }
-                        return KeyEventResult.ignored;
-                      },
-                      child: Builder(
-                        builder: (ctx) {
-                          final focused = Focus.of(ctx).hasFocus;
-                          return GestureDetector(
-                            onTap: () => _jumpToIndex(realIdx),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: focused
-                                    ? Colors.white.withOpacity(0.22)
-                                    : (selected
-                                        ? _kNeon.withOpacity(0.18)
-                                        : Colors.transparent),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: focused
-                                      ? Colors.white
-                                      : (selected ? _kNeon : Colors.transparent),
-                                  width: focused ? 2.0 : 1.2,
-                                ),
-                              ),
-                              child: Row(
-                                children: <Widget>[
-                                  SizedBox(
-                                    width: 38,
-                                    child: Text(
-                                      '${realIdx + 1}',
-                                      style: TextStyle(
-                                        color: focused
-                                            ? Colors.white
-                                            : (selected ? _kNeon : Colors.white54),
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.tv,
-                                    color: focused ? Colors.white : Colors.white38,
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: <Widget>[
-                                        Text(
-                                          ch.name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: focused
-                                                ? Colors.white
-                                                : (selected ? _kNeon : Colors.white),
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 13.5,
-                                          ),
-                                        ),
-                                        if (epgTitle.isNotEmpty) ...<Widget>[
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            epgTitle,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              color: focused || selected
-                                                  ? Colors.white70
-                                                  : Colors.white54,
-                                              fontSize: 11.5,
-                                            ),
-                                          ),
-                                        ],
-                                      
-                                                                      ],
-                                ),
-                              ),
-                            ],
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Focus(
+                autofocus: selected,
+                onKeyEvent: (node, event) {
+                  if (event is KeyDownEvent &&
+                      (event.logicalKey == LogicalKeyboardKey.select ||
+                          event.logicalKey == LogicalKeyboardKey.enter ||
+                          event.logicalKey == LogicalKeyboardKey.numpadEnter ||
+                          event.logicalKey == LogicalKeyboardKey.gameButtonA)) {
+                    _jumpToIndex(realIdx);
+                    return KeyEventResult.handled;
+                  }
+                  return KeyEventResult.ignored;
+                },
+                child: Builder(
+                  builder: (ctx) {
+                    final focused = Focus.of(ctx).hasFocus;
+                    return GestureDetector(
+                      onTap: () => _jumpToIndex(realIdx),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: focused
+                              ? Colors.white.withOpacity(0.22)
+                              : (selected
+                                  ? _kNeon.withOpacity(0.18)
+                                  : Colors.transparent),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: focused
+                                ? Colors.white
+                                : (selected ? _kNeon : Colors.transparent),
+                            width: focused ? 2.0 : 1.2,
                           ),
                         ),
-                      );
-                    },
-                  ),
+                        child: Row(
+                          children: <Widget>[
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: Colors.white10,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              alignment: Alignment.center,
+                              child: ch.logo.isNotEmpty
+                                  ? Image.network(
+                                      ch.logo,
+                                      width: 34,
+                                      height: 34,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (_, __, ___) => Icon(
+                                        Icons.tv,
+                                        color: focused
+                                            ? Colors.white
+                                            : Colors.white38,
+                                        size: 20,
+                                      ),
+                                    )
+                                  : Icon(
+                                      Icons.tv,
+                                      color: focused
+                                          ? Colors.white
+                                          : Colors.white38,
+                                      size: 20,
+                                    ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Text(
+                                    ch.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: focused
+                                          ? Colors.white
+                                          : (selected
+                                              ? _kNeon
+                                              : Colors.white),
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                  if (epgTitle.isNotEmpty) ...<Widget>[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      epgTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: focused || selected
+                                            ? Colors.white70
+                                            : Colors.white54,
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
+                                  ],
+                                  if (progRatio != null) ...<Widget>[
+                                    const SizedBox(height: 4),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(2),
+                                      child: LinearProgressIndicator(
+                                        value: progRatio,
+                                        minHeight: 3,
+                                        backgroundColor: Colors.white12,
+                                        valueColor:
+                                            const AlwaysStoppedAnimation<Color>(
+                                                _kNeon),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-
-                                  
+              ),
+            );
+                  
+                                      
+                                                                      
+                                
                                 
                               
                             
