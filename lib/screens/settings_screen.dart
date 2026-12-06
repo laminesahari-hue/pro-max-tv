@@ -123,6 +123,8 @@ class _SettingsPageState extends State<SettingsPage> {
         
         _link(Icons.event_note, 'Sources EPG', 'Guides des programmes (XMLTV)',
             const EpgSourcesScreen()),
+                _sw('epg_arabic_free', 'EPG arabe gratuit', 'Guide automatique des chaînes arabes (MENA / Maghreb)'),
+        
         _choice<String>('update_mode', 'Mise à jour des listes', const {
           'start': 'Au démarrage',
           'daily': 'Toutes les 24 heures',
