@@ -201,6 +201,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
         dyn.setProperty('reconnect-delay-max', '3');
         dyn.setProperty('network-timeout', '15');
         dyn.setProperty('tls-verify', 'no');
+        
+        dyn.setProperty('scale', 'spline36');
+        dyn.setProperty('cscale', 'spline36');
+        dyn.setProperty('demuxer-readahead-secs', '10');
+        
       } catch (_) {}
     }
     
