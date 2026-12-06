@@ -106,16 +106,19 @@ class EpgService {
   EpgService(this.store, this.api);
 
   // Sources EPG XMLTV gratuites intégrées pour les chaînes arabes (MENA / Maghreb / Moyen-Orient)
-  static const List<String> _defaultArabicEpgUrls = <String>[
-    'https://open-epg.com',
-    'https://open-epg.com',
-    'https://open-epg.com',
-    'https://open-epg.com',
-    'https://open-epg.com',
-    'https://open-epg.com',
-    'https://open-epg.com',
-    'https://open-epg.com',
+    static const List<String> _defaultArabicEpgUrls = <String>[
+    'https://open-epg.com/files/arabia1.xml.gz',
+    'https://open-epg.com/files/arabia2.xml.gz',
+    'https://open-epg.com/files/algeria1.xml.gz',
+    'https://open-epg.com/files/morocco1.xml.gz',
+    'https://open-epg.com/files/tunisia1.xml.gz',
+    'https://open-epg.com/files/egypt1.xml.gz',
+    'https://epgshare01.online/epgshare01/epg_ripper_BEIN1.xml.gz',
+    'https://epgshare01.online/epgshare01/epg_ripper_ALJAZEERA1.xml.gz',
+    'https://epgshare01.online/epgshare01/epg_ripper_SA2.xml.gz',
+    'https://epgshare01.online/epgshare01/epg_ripper_AE1.xml.gz',
   ];
+  
 
   List<String> get _allEpgUrls => <String>{
         ...store.epgUrls,
