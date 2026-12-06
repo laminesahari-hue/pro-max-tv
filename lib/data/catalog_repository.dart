@@ -51,22 +51,40 @@ class CatalogRepository {
     ].where((c) => !hide || !_adult.hasMatch(c.name)).toList();
   }
 
-  Future<List<Item>> items(Kind k, {bool refresh = false}) async {
+    Future<List<Item>> items(Kind k, {bool refresh = false}) async {
     if (k == Kind.vod && !api.hasVod) return [];
     if (k == Kind.series && !api.hasSeries) return [];
+
+    // Option : limiter ou désactiver les films et séries (0 = tout charger, -1 = désactivé)
+    final vodLimit = store.get<int>('vod_limit', 1000);
+    if ((k == Kind.vod || k == Kind.series) && vodLimit == -1) {
+      return [];
+    }
+
     final hide = store.get('hide_adult', true);
-    final mk = '${k.name}$hide';
+    final mk = '${k.name}_${hide}_$vodLimit';
     if (!refresh && _itemMem.containsKey(mk)) return _itemMem[mk]!;
-    final raw = await _cached('${k.name}_items', refresh, () {
+
+    final raw = await _cached('${k.name}_items', refresh, () async {
+      List<dynamic> data;
       switch (k) {
         case Kind.live:
-          return api.getLiveStreams();
+          data = await api.getLiveStreams();
+          break;
         case Kind.vod:
-          return api.getVodStreams();
+          data = await api.getVodStreams();
+          break;
         case Kind.series:
-          return api.getSeries();
+          data = await api.getSeries();
+          break;
       }
+      // Si c'est VOD ou Séries et qu'une limite est définie, on garde les plus récents
+      if ((k == Kind.vod || k == Kind.series) && vodLimit > 0 && data.length > vodLimit) {
+        data = data.sublist(data.length - vodLimit);
+      }
+      return data;
     });
+
     var list = [
       for (final m in raw)
         if (m is Map) Item(k, m)
@@ -76,7 +94,8 @@ class CatalogRepository {
       list = list.where((i) => i.cat.isEmpty || ok.contains(i.cat)).toList();
     }
     return _itemMem[mk] = list;
-  }
+    }
+  
 
   Future<List<dynamic>> _cached(String key, bool refresh,
       Future<List<dynamic>> Function() fetch) async {
