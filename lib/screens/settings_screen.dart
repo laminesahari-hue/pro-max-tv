@@ -172,6 +172,14 @@ class _SettingsPageState extends State<SettingsPage> {
         _sw('show_series', 'Séries', "Afficher l'onglet Séries"),
         _sw('show_hero', 'Bannière à la une', "Contenus mis en avant sur l'accueil"),
         _sw('hide_adult', 'Masquer le contenu adulte', 'Cache les catégories adultes (XXX, 18+...)'),
+                _choice<int>('vod_limit', 'Limite Films et Séries', const {
+          -1: 'Désactivé (Live TV uniquement)',
+          500: '500 plus récents (ultra rapide)',
+          1000: '1 000 plus récents (recommandé)',
+          2500: '2 500 plus récents',
+          0: 'Tout charger (peut ralentir)',
+        }, 1000),
+        
         _choice<int>('accent', 'Couleur du thème', const {
           0: 'Rouge',
           1: 'Bleu',
