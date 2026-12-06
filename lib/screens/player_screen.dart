@@ -88,6 +88,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
   final _panelFocus = FocusNode();
   
   Timer? _hide, _save, _info, _abr, _digitTimer, _zapDebounce;
+    Timer? _watchdog, _retryTimer;
+  Duration _lastPos = Duration.zero;
+  int _stuckTicks = 0;
+  
   Timer? _longTimer;
   LogicalKeyboardKey? _downKey;
   bool _longHandled = false;
@@ -205,6 +209,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
     _subs.addAll(<StreamSubscription>[
       player.stream.error.listen(_onError),
+            player.stream.completed.listen((isCompleted) {
+        if (isCompleted && _live && mounted && app.store.get<bool>('auto_reconnect', true)) {
+          _scheduleReconnect('Flux interrompu, reconnexion...');
+        }
+      }),
+      
       player.stream.buffering.listen((b) {
         if (b && _started) _stalls.add(DateTime.now());
         if (mounted) setState(() => _buffering = b);
@@ -219,12 +229,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
         if (mounted && _panel) setState(() {});
       }),
       player.stream.track.listen((_) {
+            
+        
         if (mounted && _panel) setState(() {});
       }),
     ]);
 
     _save = Timer.periodic(const Duration(seconds: 10), (_) => _saveProgress());
     _abr = Timer.periodic(const Duration(seconds: 15), (_) => _abrTick());
+    _watchdog = Timer.periodic(const Duration(seconds: 4), (_) => _watchdogTick());
+
     if (_live) _loadFolders();
     _openCurrent();
     HardwareKeyboard.instance.addHandler(_onRawKey);
@@ -308,18 +322,56 @@ class _PlayerScreenState extends State<PlayerScreen> {
       play: true,
     );
   }
+  void _watchdogTick() {
+    if (!mounted || !_live || _error != null) return;
+    if (!app.store.get<bool>('auto_reconnect', true)) return;
+    if (_retryTimer?.isActive ?? false) return;
+
+    final pos = player.state.position;
+    if (_buffering || (_started && pos == _lastPos && player.state.playing)) {
+      _stuckTicks++;
+      if (_stuckTicks >= 3) {
+        _stuckTicks = 0;
+        _scheduleReconnect('Signal figé, reconnexion...');
+      }
+    } else {
+      _stuckTicks = 0;
+      _lastPos = pos;
+    }
+  }
+
+  void _scheduleReconnect(String reason) {
+    if (!mounted) return;
+    if (_retryTimer?.isActive ?? false) return;
+
+    if (_retries < 10) {
+      _retries++;
+      setState(() {
+        _buffering = true;
+      });
+      _retryTimer = Timer(const Duration(seconds: 3), () {
+        if (mounted) _openCurrent();
+      });
+    } else {
+      setState(() => _error = reason);
+    }
+  }
 
   void _onError(String e) {
     if (!mounted) return;
-    if (_retries < 3) {
+    if (_live && app.store.get<bool>('auto_reconnect', true)) {
+      _scheduleReconnect(e);
+    } else if (_retries < 3) {
       _retries++;
-      Future.delayed(const Duration(milliseconds: 900), () {
+      _retryTimer?.cancel();
+      _retryTimer = Timer(const Duration(seconds: 2), () {
         if (mounted) _openCurrent();
       });
     } else {
       setState(() => _error = e);
     }
   }
+  
 
   Future<void> _loadEpg(Item ch) async {
     try {
@@ -844,6 +896,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _digitTimer?.cancel();
     _zapDebounce?.cancel();
     _longTimer?.cancel();
+        _watchdog?.cancel();
+    _retryTimer?.cancel();
+    
     
     _focus.dispose();
     _playFocus.dispose();
