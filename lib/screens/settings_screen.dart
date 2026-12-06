@@ -148,7 +148,9 @@ class _SettingsPageState extends State<SettingsPage> {
           0: 'Court (zapping rapide)',
           1: 'Normal',
           2: 'Long (connexion instable)',
-        }, 1),
+        }, 1), 
+        _sw('auto_reconnect', 'Reconnexion automatique', 'Relance automatiquement la chaîne si le flux coupe ou se fige'),
+        
         _choice<int>('fit', "Format de l'image par défaut", const {
           0: 'Adapté (barres noires)',
           1: 'Remplir (recadré)',
