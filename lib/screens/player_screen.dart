@@ -1499,7 +1499,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ),
           ),
         ],
-      ),
+      
     );
   }
                       
@@ -1682,33 +1682,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   // --- TIROIR GAUCHE : LISTE COMPACTE (NUMÉRO + LOGO + NOM + EPG EN DESSOUS) ---
-  Widget _buildChannelDrawer() {
-    final filtered = _selectedCat == 'all'
-        ? _allChannels
-        : _allChannels.where((c) => c.cat == _selectedCat).toList();
-
-    final currentCatName = _cats
-        .firstWhere(
-          (c) => c.id == _selectedCat,
-          orElse: () => const Cat('all', 'Toutes les chaînes'),
-        )
-        .name;
-
-    return Container(
-      color: const Color(0xF50B0E14),
-      child: SafeArea(
-        child: Column(
-          children: <Widget>[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-              decoration: const BoxDecoration(
-                color: Color(0xFF121722),
-                border: Border(bottom: BorderSide(color: Colors.white12)),
-              ),
-              child: Row(
-                children: <Widget>[
-                  IconButton(
-
+  
   Widget _buildChannelDrawer() {
     final filtered = _selectedCat == 'all'
         ? _allChannels
