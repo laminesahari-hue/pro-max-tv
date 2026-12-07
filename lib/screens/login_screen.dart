@@ -81,33 +81,51 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
               ..headers.contentType = ContentType.html
               ..write(_mobileWebPage());
             await req.response.close();
-          } else if (req.method == 'POST' && req.uri.path == '/submit') {
+                    } else if (req.method == 'POST' && req.uri.path == '/submit') {
             final body = await utf8.decoder.bind(req).join();
             final data = jsonDecode(body) as Map<String, dynamic>;
             final type = (data['type'] ?? 'xtream').toString();
             final name = (data['name'] ?? '').toString().trim();
             var url = (data['url'] ?? '').toString().trim();
+            final m3uContent = (data['m3uContent'] ?? '').toString();
             final user = (data['user'] ?? '').toString().trim();
             final pass = (data['pass'] ?? '').toString();
             final mac = (data['mac'] ?? '').toString().trim().toUpperCase();
+
+            if (type == 'm3u' && m3uContent.isNotEmpty) {
+              final dir = Directory('${Directory.systemTemp.path}/promax_m3u');
+              if (!await dir.exists()) await dir.create(recursive: true);
+              final file = File(
+                  '${dir.path}/playlist_${DateTime.now().millisecondsSinceEpoch}.m3u');
+              await file.writeAsString(m3uContent);
+              url = file.path;
+            }
 
             if (url.isEmpty) {
               req.response
                 ..statusCode = HttpStatus.badRequest
                 ..headers.contentType = ContentType.json
-                ..write(jsonEncode({'ok': false, 'error': 'URL obligatoire'}));
+                ..write(jsonEncode(
+                    {'ok': false, 'error': 'URL ou fichier .m3u obligatoire'}));
               await req.response.close();
               return;
             }
 
-            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+            if (m3uContent.isEmpty &&
+                !url.startsWith('/') &&
+                !url.startsWith('http://') &&
+                !url.startsWith('https://')) {
               url = 'http://$url';
             }
 
             final h = Uri.tryParse(url)?.host ?? '';
             final p = Profile(
               id: DateTime.now().microsecondsSinceEpoch.toString(),
-              name: name.isEmpty ? (h.isEmpty ? 'Ma source' : h) : name,
+              name: name.isEmpty
+                  ? (m3uContent.isNotEmpty
+                      ? 'Fichier M3U'
+                      : (h.isEmpty ? 'Ma source' : h))
+                  : name,
               type: type,
               url: url,
               user: user,
@@ -140,6 +158,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
               setState(() => _loading = false);
               _completeSave(p);
             }
+            
           } else {
             req.response.statusCode = HttpStatus.notFound;
             await req.response.close();
@@ -207,6 +226,11 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     <label>Mot de passe</label>
     <input id="pass" type="password">
   </div>
+    <div id="m3uFileBox" style="display:none;margin-top:12px">
+    <label>Ou choisir un fichier .m3u sur votre téléphone</label>
+    <input id="m3uFile" type="file" accept=".m3u,.m3u8,text/plain" onchange="readM3u(this)">
+    <div id="fileStatus" style="font-size:12px;color:#69F028;margin-top:4px"></div>
+  </div>
   <div id="magFields" style="display:none">
     <label>Adresse MAC</label>
     <input id="mac" placeholder="00:1A:79:XX:XX:XX">
@@ -215,19 +239,33 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
   <div id="msg" class="msg"></div>
 </div>
 <script>
-let type='xtream';
+let type='xtream', m3uContent='';
 function setType(t,el){
   type=t;
   document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
   el.classList.add('active');
   document.getElementById('xtreamFields').style.display=t==='xtream'?'block':'none';
+  document.getElementById('m3uFileBox').style.display=t==='m3u'?'block':'none';
   document.getElementById('magFields').style.display=t==='mag'?'block':'none';
-  document.getElementById('urlLbl').innerText=t==='m3u'?'URL de la playlist':(t==='mag'?'URL du portail':'URL du serveur');
-    document.getElementById('url').placeholder=t==='m3u'?'http://exemple.com/playlist.m3u':'http://exemple.com:8080';
-      }
+  document.getElementById('urlLbl').innerText=t==='m3u'?'URL de la playlist (ou fichier ci-dessous)':(t==='mag'?'URL du portail':'URL du serveur');
+  document.getElementById('url').placeholder=t==='m3u'?'http://exemple.com:'';
+}
+function readM3u(inp){
+  const f=inp.files[0];
+  if(!f){m3uContent='';return;}
+  if(!document.getElementById('name').value){
+    document.getElementById('name').value=f.name.replace(/\.(m3u8?|txt)$/i,'');
+  }
+  const r=new FileReader();
+  r.onload=e=>{
+    m3uContent=e.target.result;
+    document.getElementById('fileStatus').innerText='Fichier prêt : '+f.name;
+  };
+  r.readAsText(f);
+}
 async function send(){
   const btn=document.getElementById('btn'), msg=document.getElementById('msg');
-  btn.disabled=true; msg.style.color='#9aa4b2'; msg.innerText='Connexion en cours sur la TV...';
+  btn.disabled=true; msg.style.color='#9aa4b2'; msg.innerText='Envoi en cours sur la TV...';
   try{
     const r=await fetch('/submit',{
       method:'POST',
@@ -236,6 +274,7 @@ async function send(){
         type,
         name:document.getElementById('name').value,
         url:document.getElementById('url').value,
+        m3uContent,
         user:document.getElementById('user').value,
         pass:document.getElementById('pass').value,
         mac:document.getElementById('mac').value
@@ -248,6 +287,7 @@ async function send(){
   btn.disabled=false;
 }
 </script>
+
 </body>
 </html>
 ''';
@@ -275,7 +315,11 @@ async function send(){
       setState(() => _error = "L'adresse est obligatoire");
       return;
     }
-    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        if (!url.startsWith('/') &&
+        !url.startsWith('file://') &&
+        !url.startsWith('http://') &&
+        !url.startsWith('https://')) {
+          
       url = 'http://$url';
     }
     if (_type == 'xtream' && (_user.trim().isEmpty || _pass.isEmpty)) {
