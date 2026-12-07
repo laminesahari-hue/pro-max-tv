@@ -1135,9 +1135,70 @@ class _PlayerScreenState extends State<PlayerScreen> {
       ),
     );
   }
+  Widget _osdButton({
+    required IconData icon,
+    required String label,
+    VoidCallback? onTap,
+    bool active = false,
+  }) {
+    return Focus(
+      onKeyEvent: (_, e) {
+        if (onTap != null &&
+            e is KeyDownEvent &&
+            (e.logicalKey == LogicalKeyboardKey.select ||
+                e.logicalKey == LogicalKeyboardKey.enter ||
+                e.logicalKey == LogicalKeyboardKey.numpadEnter)) {
+          onTap();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: Builder(
+        builder: (ctx) {
+          final focused = Focus.of(ctx).hasFocus;
+          return GestureDetector(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: focused
+                    ? Colors.white.withOpacity(0.18)
+                    : (active
+                        ? Colors.white.withOpacity(0.1)
+                        : Colors.white.withOpacity(0.05)),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: focused
+                      ? Colors.white
+                      : (active ? Colors.white54 : Colors.white12),
+                  width: 1.5,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, color: Colors.white, size: 18),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
   // --- BANNIÈRE INFO CHAÎNE + EPG ---
   Widget _buildLiveHeader() {
+    
     final nowProg = _progs.isNotEmpty ? _progs.first : null;
     final nextProg = _progs.length > 1 ? _progs.elementAt(1) : null;
     final isFav = app.store.isFav(_item);
@@ -1966,14 +2027,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       
                     
                   
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+                
+              
+            
+          
+        
+      
+    
+  
 
   // --- PANNEAU DROIT : AUDIO, SOUS-TITRES, QUALITÉ & FORMAT ---
       Widget _buildFoldersColumn() {
