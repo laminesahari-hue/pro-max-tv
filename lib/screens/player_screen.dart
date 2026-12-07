@@ -1258,15 +1258,141 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   const SizedBox(height: 5),
                   Row(
                     children: <Widget>[
+  Widget _buildLiveHeader() {
+    final nowProg = _progs.isNotEmpty ? _progs.first : null;
+    final nextProg = _progs.length > 1 ? _progs.elementAt(1) : null;
+    final isFav = app.store.isFav(_item);
+
+    double progress = 0.0;
+    if (nowProg != null) {
+      final total = nowProg.end.difference(nowProg.start).inSeconds;
+      final elapsed = DateTime.now().difference(nowProg.start).inSeconds;
+      if (total > 0) progress = (elapsed / total).clamp(0.0, 1.0);
+    }
+
+    final vTrack = player.state.track.video;
+    final aTrack = player.state.track.audio;
+    final res = _activeResLabel;
+    final vCodec = (vTrack.codec ?? '').toUpperCase();
+    final aCodec = (aTrack.codec ?? '').toUpperCase();
+    final aLang = (aTrack.language ?? '').toUpperCase();
+
+    final currentCatName = _cats
+        .firstWhere(
+          (c) => c.id == _item.cat,
+          orElse: () => const Cat('all', 'Live TV'),
+        )
+        .name;
+
+    Widget techBadge(String text) {
+      return Container(
+        margin: const EdgeInsets.only(left: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: Colors.white10,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: Colors.white38, width: 1),
+        ),
+        child: Text(
+          text,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 10.5,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(32, 36, 32, 22),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: <Color>[
+            Color(0xF2121417),
+            Color(0xCC121417),
+            Colors.transparent,
+          ],
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          Container(
+            width: 64,
+            height: 64,
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1D2025),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: _item.image.isNotEmpty
+                ? Image.network(
+                    _item.image,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const Icon(
+                      Icons.live_tv,
+                      color: Colors.white70,
+                      size: 30,
+                    ),
+                  )
+                : const Icon(Icons.live_tv, color: Colors.white70, size: 30),
+          ),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  '${_idx + 1} • Groupe : $currentCatName',
+                  style: const TextStyle(
+                    color: Colors.white60,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        _item.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 21,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    if (isFav) ...<Widget>[
+                      const SizedBox(width: 8),
+                      const Icon(Icons.star, color: Colors.amber, size: 18),
+                    ],
+                    if (res.isNotEmpty) techBadge(res),
+                    if (vCodec.isNotEmpty) techBadge(vCodec),
+                    if (aCodec.isNotEmpty)
+                      techBadge(aLang.isNotEmpty ? '$aLang $aCodec' : aCodec),
+                  ],
+                ),
+                if (nowProg != null) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: <Widget>[
                       Text(
                         '${_hm(nowProg.start)} - ${_hm(nowProg.end)}',
                         style: const TextStyle(
-                          color: _kNeon,
-                          fontSize: 13,
+                          color: Colors.white70,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           nowProg.title,
@@ -1274,43 +1400,37 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
+                      if (nextProg != null) ...<Widget>[
+                        const SizedBox(width: 16),
+                        Text(
+                          '${_hm(nextProg.start)} - ${_hm(nextProg.end)}  ${nextProg.title}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white54,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 6),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(2),
                     child: LinearProgressIndicator(
                       value: progress,
-                      minHeight: 4,
+                      minHeight: 3,
                       backgroundColor: Colors.white24,
-                      valueColor: const AlwaysStoppedAnimation<Color>(_kNeon),
+                      valueColor:
+                          const AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   ),
-                  if (nextProg != null) ...<Widget>[
-                    const SizedBox(height: 5),
-                    Text(
-                      'À suivre ${_hm(nextProg.start)} : ${nextProg.title}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white60, fontSize: 12.5),
-                    ),
-                  ],
                 ],
-                const SizedBox(height: 8),
-                Row(
-                  children: <Widget>[
-                    if (res.isNotEmpty) techBadge(res),
-                    if (vCodec.isNotEmpty) techBadge(vCodec),
-                    if (aCodec.isNotEmpty)
-                      techBadge(aLang.isNotEmpty ? '$aCodec $aLang' : aCodec),
-                    techBadge(_fitNames[_fit]),
-                  ],
-                ),
               ],
             ),
           ),
@@ -1318,6 +1438,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       ),
     );
   }
+                      
   
 
   // --- BARRE DE CONTRÔLE EN BAS ---
@@ -1628,75 +1749,205 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                             ? Colors.white
                                             : Colors.white38,
                                         size: 20,
-                                      ),
-                                    )
-                                  : Icon(
-                                      Icons.tv,
-                                      color: focused
-                                          ? Colors.white
-                                          : Colors.white38,
-                                      size: 20,
-                                    ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
+  Widget _buildChannelDrawer() {
+    final filtered = _selectedCat == 'all'
+        ? _allChannels
+        : _allChannels.where((c) => c.cat == _selectedCat).toList();
+
+    final currentCatName = _cats
+        .firstWhere(
+          (c) => c.id == _selectedCat,
+          orElse: () => const Cat('all', 'Toutes les chaînes'),
+        )
+        .name;
+
+    return Container(
+      color: const Color(0xDC121417),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: Colors.white12)),
+              ),
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.folder_outlined,
+                      color: Colors.white60, size: 16),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Groupe : $currentCatName',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: filtered.length,
+                itemBuilder: (_, i) {
+                  final ch = filtered[i];
+                  final realIdx = _allChannels.indexWhere((x) => x.id == ch.id);
+                  final selected = realIdx == _idx;
+                  _ensureRowEpg(ch);
+                  final prog = _epgNowProg[ch.id];
+                  final epgTitle = prog?.title ?? _epgNowTitles[ch.id] ?? '';
+                  double progRatio = 0.0;
+                  if (prog != null) {
+                    final total = prog.end.difference(prog.start).inSeconds;
+                    final elapsed =
+                        DateTime.now().difference(prog.start).inSeconds;
+                    if (total > 0) progRatio = (elapsed / total).clamp(0.0, 1.0);
+                  }
+
+                  return Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    child: Focus(
+                      autofocus: selected,
+                      onKeyEvent: (node, event) {
+                        if (event is KeyDownEvent &&
+                            (event.logicalKey == LogicalKeyboardKey.select ||
+                                event.logicalKey == LogicalKeyboardKey.enter ||
+                                event.logicalKey ==
+                                    LogicalKeyboardKey.numpadEnter ||
+                                event.logicalKey ==
+                                    LogicalKeyboardKey.gameButtonA)) {
+                          _jumpToIndex(realIdx);
+                          return KeyEventResult.handled;
+                        }
+                        return KeyEventResult.ignored;
+                      },
+                      child: Builder(
+                        builder: (ctx) {
+                          final focused = Focus.of(ctx).hasFocus;
+                          return GestureDetector(
+                            onTap: () => _jumpToIndex(realIdx),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 9),
+                              decoration: BoxDecoration(
+                                color: focused
+                                    ? Colors.white.withOpacity(0.12)
+                                    : (selected
+                                        ? Colors.white.withOpacity(0.06)
+                                        : Colors.transparent),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: focused
+                                      ? Colors.white
+                                      : Colors.transparent,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Row(
                                 children: <Widget>[
-                                  Text(
-                                    ch.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: focused
-                                          ? Colors.white
-                                          : (selected
-                                              ? _kNeon
-                                              : Colors.white),
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13.5,
-                                    ),
-                                  ),
-                                  if (epgTitle.isNotEmpty) ...<Widget>[
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      epgTitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                  SizedBox(
+                                    width: 34,
+                                    child: Text(
+                                      '${realIdx + 1}',
                                       style: TextStyle(
                                         color: focused || selected
-                                            ? Colors.white70
-                                            : Colors.white54,
-                                        fontSize: 11.5,
+                                            ? Colors.white
+                                            : Colors.white60,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                  ],
-                                  if (progRatio != null) ...<Widget>[
-                                    const SizedBox(height: 4),
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(2),
-                                      child: LinearProgressIndicator(
-                                        value: progRatio,
-                                        minHeight: 3,
-                                        backgroundColor: Colors.white12,
-                                        valueColor:
-                                            const AlwaysStoppedAnimation<Color>(
-                                                _kNeon),
-                                      ),
+                                  ),
+                                  SizedBox(
+                                    width: 36,
+                                    height: 28,
+                                    child: ch.image.isNotEmpty
+                                        ? Image.network(
+                                            ch.image,
+                                            fit: BoxFit.contain,
+                                            errorBuilder: (_, __, ___) =>
+                                                const Icon(Icons.tv,
+                                                    color: Colors.white38,
+                                                    size: 20),
+                                          )
+                                        : const Icon(Icons.tv,
+                                            color: Colors.white38, size: 20),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        Text(
+                                          ch.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: focused || selected
+                                                ? FontWeight.bold
+                                                : FontWeight.w500,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                        if (epgTitle.isNotEmpty) ...<Widget>[
+                                          const SizedBox(height: 4),
+                                          Row(
+                                            children: <Widget>[
+                                              SizedBox(
+                                                width: 36,
+                                                child: ClipRRect(
+                                                  borderRadius:
+                                                      BorderRadius.circular(2),
+                                                  child:
+                                                      LinearProgressIndicator(
+                                                    value: progRatio,
+                                                    minHeight: 2.5,
+                                                    backgroundColor:
+                                                        Colors.white24,
+                                                    valueColor:
+                                                        const AlwaysStoppedAnimation<
+                                                                Color>(
+                                                            Colors.white),
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: Text(
+                                                  epgTitle,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    color: Colors.white60,
+                                                    fontSize: 11.5,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ],
                                     ),
-                                  ],
+                                  ),
                                 ],
                               ),
                             ),
-                          ],
-                        ),
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
-              ),
-            );
+                    ),
+                    
                   
                                       
                                                                       
@@ -1725,25 +1976,39 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   // --- PANNEAU DROIT : AUDIO, SOUS-TITRES, QUALITÉ & FORMAT ---
-    Widget _buildFoldersColumn() {
+      Widget _buildFoldersColumn() {
     return Container(
-      color: const Color(0xFA090D16),
+      decoration: const BoxDecoration(
+        color: Color(0xEC0E1013),
+        border: Border(right: BorderSide(color: Colors.white12)),
+      ),
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 12, 10),
-              child: Text(
-                'DOSSIERS',
-                style: TextStyle(
-                  color: _kNeon,
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
-                ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.playlist_play,
+                      color: Colors.white70, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      app.profile.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
+            const Divider(height: 1, color: Colors.white12),
             Expanded(
               child: ListView.builder(
                 itemCount: _cats.length,
@@ -1763,15 +2028,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             });
                           },
                           child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            margin: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
                             decoration: BoxDecoration(
                               color: hasFocus
-                                  ? _kNeon.withOpacity(0.25)
-                                  : (selected ? Colors.white10 : Colors.transparent),
-                              borderRadius: BorderRadius.circular(8),
+                                  ? Colors.white.withOpacity(0.12)
+                                  : (selected
+                                      ? Colors.white.withOpacity(0.06)
+                                      : Colors.transparent),
+                              borderRadius: BorderRadius.circular(6),
                               border: Border.all(
-                                color: hasFocus ? _kNeon : Colors.transparent,
+                                color: hasFocus
+                                    ? Colors.white
+                                    : Colors.transparent,
                                 width: 1.5,
                               ),
                             ),
@@ -1780,9 +2051,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: hasFocus || selected ? _kNeon : Colors.white,
-                                fontWeight: hasFocus || selected ? FontWeight.bold : FontWeight.normal,
-                                fontSize: 14,
+                                color: hasFocus || selected
+                                    ? Colors.white
+                                    : Colors.white70,
+                                fontWeight: hasFocus || selected
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                                fontSize: 13.5,
                               ),
                             ),
                           ),
@@ -1797,7 +2072,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
         ),
       ),
     );
-  }
+      }
+                
 
   Widget _buildTracksPanel() {
     final audios = player.state.tracks.audio
