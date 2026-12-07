@@ -1135,20 +1135,22 @@ class _PlayerScreenState extends State<PlayerScreen> {
       ),
     );
   }
-  Widget _osdButton({
+    Widget _osdButton({
     required IconData icon,
     required String label,
+    VoidCallback? onPressed,
     VoidCallback? onTap,
     bool active = false,
   }) {
+    final action = onPressed ?? onTap;
     return Focus(
       onKeyEvent: (_, e) {
-        if (onTap != null &&
+        if (action != null &&
             e is KeyDownEvent &&
             (e.logicalKey == LogicalKeyboardKey.select ||
                 e.logicalKey == LogicalKeyboardKey.enter ||
                 e.logicalKey == LogicalKeyboardKey.numpadEnter)) {
-          onTap();
+          action();
           return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;
@@ -1157,7 +1159,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         builder: (ctx) {
           final focused = Focus.of(ctx).hasFocus;
           return GestureDetector(
-            onTap: onTap,
+            onTap: action,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
@@ -1194,7 +1196,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
         },
       ),
     );
-  }
+    }
+  
 
   // --- BANNIÈRE INFO CHAÎNE + EPG ---
   Widget _buildLiveHeader() {
@@ -1705,111 +1708,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               child: Row(
                 children: <Widget>[
                   IconButton(
-                    focusNode: FocusNode(canRequestFocus: false),
-                    
-                    icon: const Icon(Icons.chevron_left, color: _kNeon),
-                    onPressed: () => _shiftCategory(-1),
-                  ),
-                  Expanded(
-                    child: Text(
-                      currentCatName,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    focusNode: FocusNode(canRequestFocus: false),
-                    
-                    icon: const Icon(Icons.chevron_right, color: _kNeon),
-                    onPressed: () => _shiftCategory(1),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView.builder(
-                itemCount: filtered.length,
-                itemBuilder: (_, i) {
-                  
-               final ch = filtered[i];
-            final realIdx = _allChannels.indexWhere((x) => x.id == ch.id);
-            final selected = realIdx == _idx;
-            _ensureRowEpg(ch);
-            final prog = _epgNowProg[ch.id];
-            final epgTitle = prog?.title ?? _epgNowTitles[ch.id] ?? '';
-            double? progRatio;
-            if (prog != null) {
-              final total = prog.end.difference(prog.start).inSeconds;
-              final elapsed = DateTime.now().difference(prog.start).inSeconds;
-              if (total > 0) progRatio = (elapsed / total).clamp(0.0, 1.0);
-            }
 
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              child: Focus(
-                autofocus: selected,
-                onKeyEvent: (node, event) {
-                  if (event is KeyDownEvent &&
-                      (event.logicalKey == LogicalKeyboardKey.select ||
-                          event.logicalKey == LogicalKeyboardKey.enter ||
-                          event.logicalKey == LogicalKeyboardKey.numpadEnter ||
-                          event.logicalKey == LogicalKeyboardKey.gameButtonA)) {
-                    _jumpToIndex(realIdx);
-                    return KeyEventResult.handled;
-                  }
-                  return KeyEventResult.ignored;
-                },
-                child: Builder(
-                  builder: (ctx) {
-                    final focused = Focus.of(ctx).hasFocus;
-                    return GestureDetector(
-                      onTap: () => _jumpToIndex(realIdx),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: focused
-                              ? Colors.white.withOpacity(0.22)
-                              : (selected
-                                  ? _kNeon.withOpacity(0.18)
-                                  : Colors.transparent),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: focused
-                                ? Colors.white
-                                : (selected ? _kNeon : Colors.transparent),
-                            width: focused ? 2.0 : 1.2,
-                          ),
-                        ),
-                        child: Row(
-                          children: <Widget>[
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                color: Colors.white10,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              clipBehavior: Clip.antiAlias,
-                              alignment: Alignment.center,
-                              child: ch.image.isNotEmpty
-                                  ? Image.network(
-                                      ch.image,
-                                      width: 34,
-                                      height: 34,
-                                      fit: BoxFit.contain,
-                                      errorBuilder: (_, __, ___) => Icon(
-                                        Icons.tv,
-                                        color: focused
-                                            ? Colors.white
-                                            : Colors.white38,
-                                        size: 20,
   Widget _buildChannelDrawer() {
     final filtered = _selectedCat == 'all'
         ? _allChannels
