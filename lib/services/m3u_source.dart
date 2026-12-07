@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../core/models.dart';
@@ -57,12 +58,20 @@ class M3uSource extends Source {
   @override
   bool get hasSeries => false;
 
-  Future<String> fetchText() async {
+    Future<String> fetchText() async {
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      final path = url.startsWith('file://') ? Uri.parse(url).toFilePath() : url;
+      final file = File(path);
+      if (!await file.exists()) {
+        throw Exception('Fichier M3U introuvable sur l\'appareil');
+      }
+      return utf8.decode(await file.readAsBytes(), allowMalformed: true);
+    }
     final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 60));
     if (r.statusCode != 200) throw Exception('Erreur serveur (${r.statusCode})');
     return utf8.decode(r.bodyBytes, allowMalformed: true);
-  }
-
+    }
+  
   Future<List<Map<String, dynamic>>> _fetchParsed() async {
     final raw = await compute(_parseM3u, await fetchText());
     final l = [for (final e in raw) Map<String, dynamic>.from(e as Map)];
