@@ -1201,7 +1201,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   // --- BANNIÈRE INFO CHAÎNE + EPG ---
   
-                    children: <Widget>[
+                    
   Widget _buildLiveHeader() {
     final nowProg = _progs.isNotEmpty ? _progs.first : null;
     final nextProg = _progs.length > 1 ? _progs.elementAt(1) : null;
@@ -1531,35 +1531,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     );
   }
 
-  Widget _osdButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onPressed,
-  }) {
-    return OutlinedButton.icon(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: Colors.white,
-        side: const BorderSide(color: Colors.white24),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ).copyWith(
-        backgroundColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.focused)) return _kNeon;
-          return Colors.black54;
-        }),
-        foregroundColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.focused)) return Colors.black;
-          return Colors.white;
-        }),
-      ),
-      onPressed: () {
-        _bumpControls();
-        onPressed();
-      },
-      icon: Icon(icon, size: 18),
-      label: Text(label, style: const TextStyle(fontSize: 13)),
-    );
-  }
+  
 
   // --- TIROIR GAUCHE : LISTE COMPACTE (NUMÉRO + LOGO + NOM + EPG EN DESSOUS) ---
   
