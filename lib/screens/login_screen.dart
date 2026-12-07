@@ -254,7 +254,7 @@ function readM3u(inp){
   const f=inp.files[0];
   if(!f){m3uContent='';return;}
   if(!document.getElementById('name').value){
-    document.getElementById('name').value=f.name.replace(/\.(m3u8?|txt)$/i,'');
+    document.getElementById('name').value=f.name.replace(/\.(m3u8?|txt)\$/i,'');
   }
   const r=new FileReader();
   r.onload=e=>{
