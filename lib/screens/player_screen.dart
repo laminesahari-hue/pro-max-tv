@@ -1563,16 +1563,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   // --- TIROIR GAUCHE : LISTE COMPACTE (NUMÉRO + LOGO + NOM + EPG EN DESSOUS) ---
   
-  Widget _buildChannelDrawer() {
+    Widget _buildChannelDrawer() {
     final filtered = _selectedCat == 'all'
         ? _allChannels
         : _allChannels.where((c) => c.cat == _selectedCat).toList();
-
-    final currentCatName = _cats
-        .firstWhere(
-          (c) => c.id == _selectedCat,
-          orElse: () => const Cat('all', 'Toutes les chaînes'),
-        )
+    final catName = _cats
+        .firstWhere((c) => c.id == _selectedCat,
+            orElse: () => const Cat('all', 'Toutes les chaînes'))
         .name;
 
     return Container(
@@ -1580,20 +1577,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
+          children: [
             Container(
               padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
               decoration: const BoxDecoration(
                 border: Border(bottom: BorderSide(color: Colors.white12)),
               ),
               child: Row(
-                children: <Widget>[
+                children: [
                   const Icon(Icons.folder_outlined,
                       color: Colors.white60, size: 16),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Groupe : $currentCatName',
+                      'Groupe : $catName',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -1616,26 +1613,24 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   _ensureRowEpg(ch);
                   final prog = _epgNowProg[ch.id];
                   final epgTitle = prog?.title ?? _epgNowTitles[ch.id] ?? '';
-                  double progRatio = 0.0;
+                  double ratio = 0.0;
                   if (prog != null) {
-                    final total = prog.end.difference(prog.start).inSeconds;
-                    final elapsed =
-                        DateTime.now().difference(prog.start).inSeconds;
-                    if (total > 0) progRatio = (elapsed / total).clamp(0.0, 1.0);
+                    final tot = prog.end.difference(prog.start).inSeconds;
+                    final el = DateTime.now().difference(prog.start).inSeconds;
+                    if (tot > 0) ratio = (el / tot).clamp(0.0, 1.0);
                   }
-
                   return Padding(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     child: Focus(
                       autofocus: selected,
-                      onKeyEvent: (node, event) {
-                        if (event is KeyDownEvent &&
-                            (event.logicalKey == LogicalKeyboardKey.select ||
-                                event.logicalKey == LogicalKeyboardKey.enter ||
-                                event.logicalKey ==
+                      onKeyEvent: (_, e) {
+                        if (e is KeyDownEvent &&
+                            (e.logicalKey == LogicalKeyboardKey.select ||
+                                e.logicalKey == LogicalKeyboardKey.enter ||
+                                e.logicalKey ==
                                     LogicalKeyboardKey.numpadEnter ||
-                                event.logicalKey ==
+                                e.logicalKey ==
                                     LogicalKeyboardKey.gameButtonA)) {
                           _jumpToIndex(realIdx);
                           return KeyEventResult.handled;
@@ -1665,7 +1660,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 ),
                               ),
                               child: Row(
-                                children: <Widget>[
+                                children: [
                                   SizedBox(
                                     width: 34,
                                     child: Text(
@@ -1700,7 +1695,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       mainAxisSize: MainAxisSize.min,
-                                      children: <Widget>[
+                                      children: [
                                         Text(
                                           ch.name,
                                           maxLines: 1,
@@ -1713,10 +1708,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                             fontSize: 14,
                                           ),
                                         ),
-                                        if (epgTitle.isNotEmpty) ...<Widget>[
+                                        if (epgTitle.isNotEmpty) ...[
                                           const SizedBox(height: 4),
                                           Row(
-                                            children: <Widget>[
+                                            children: [
                                               SizedBox(
                                                 width: 36,
                                                 child: ClipRRect(
@@ -1724,7 +1719,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                                       BorderRadius.circular(2),
                                                   child:
                                                       LinearProgressIndicator(
-                                                    value: progRatio,
+                                                    value: ratio,
                                                     minHeight: 2.5,
                                                     backgroundColor:
                                                         Colors.white24,
@@ -1753,7 +1748,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                         ],
                                       ],
                                     ),
-                                  
+                                  ),
                                 ],
                               ),
                             ),
@@ -1761,7 +1756,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         },
                       ),
                     ),
-                    }
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    }
+      
                     
                     
                     
