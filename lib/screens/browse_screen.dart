@@ -124,22 +124,27 @@ class _BrowsePageState extends State<BrowsePage> {
     return (elapsed / total).clamp(0.0, 1.0);
   }
 
-  Widget _logo(Item it, {double width = 76, double height = 42}) => SizedBox(
-        width: width,
-        height: height,
-        child: it.image.isEmpty
-            ? Icon(Icons.live_tv_rounded,
-                size: height * 0.72, color: Colors.white60)
-            : CachedNetworkImage(
-                imageUrl: it.image,
-                fit: BoxFit.contain,
-                memCacheWidth: 200,
-                errorWidget: (_, __, ___) => Icon(Icons.live_tv_rounded,
-                    size: height * 0.72, color: Colors.white60),
-              ),
-      );
+  Widget _logo(Item it, {double width = 84, double height = 46}) {
+    final url = it.image.trim();
+    return SizedBox(
+      width: width,
+      height: height,
+      child: url.isEmpty
+          ? Icon(Icons.live_tv_rounded,
+              size: height * 0.68, color: Colors.white54)
+          : CachedNetworkImage(
+              imageUrl: url,
+              fit: BoxFit.contain,
+              memCacheWidth: 240,
+              placeholder: (_, __) => Icon(Icons.live_tv_rounded,
+                  size: height * 0.65, color: Colors.white24),
+              errorWidget: (_, __, ___) => Icon(Icons.live_tv_rounded,
+                  size: height * 0.68, color: Colors.white54),
+            ),
+    );
+  }
 
-  // --- BARRE SUPÉRIEURE DE DOSSIERS (PILULES STYLE CANAL+ / FREE) ---
+  // --- BARRE SUPÉRIEURE DE CATÉGORIES (THÈME ROUGE & NOIR NETFLIX) ---
   Widget _buildCanalCategoryBar(_Data d, Color accent) {
     final favCount = app.store.favorites(kind: widget.kind).length;
     final totalItems = d.cats.length + 2;
@@ -188,7 +193,7 @@ class _BrowsePageState extends State<BrowsePage> {
                                 ? accent
                                 : (selected
                                     ? accent.withValues(alpha: 0.22)
-                                    : const Color(0xFF141926)),
+                                    : const Color(0xFF181818)),
                             borderRadius: BorderRadius.circular(24),
                             border: Border.all(
                               color: hasFocus
@@ -201,7 +206,7 @@ class _BrowsePageState extends State<BrowsePage> {
                             boxShadow: (selected || hasFocus)
                                 ? [
                                     BoxShadow(
-                                      color: accent.withValues(alpha: 0.28),
+                                      color: accent.withValues(alpha: 0.30),
                                       blurRadius: 12,
                                       spreadRadius: 1,
                                     )
@@ -214,11 +219,7 @@ class _BrowsePageState extends State<BrowsePage> {
                               Text(
                                 label,
                                 style: TextStyle(
-                                  color: hasFocus
-                                      ? Colors.black
-                                      : (selected
-                                          ? Colors.white
-                                          : Colors.white70),
+                                  color: Colors.white,
                                   fontWeight: (selected || hasFocus)
                                       ? FontWeight.w800
                                       : FontWeight.w500,
@@ -230,8 +231,8 @@ class _BrowsePageState extends State<BrowsePage> {
                                 '$count',
                                 style: TextStyle(
                                   color: hasFocus
-                                      ? Colors.black87
-                                      : (selected ? accent : Colors.white38),
+                                      ? Colors.white
+                                      : (selected ? accent : Colors.white54),
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
                                 ),
@@ -258,7 +259,7 @@ class _BrowsePageState extends State<BrowsePage> {
     );
   }
 
-  // --- BANNIÈRE EN DIRECT EN HAUT (HERO BANNER STYLE CANAL+ / OQEE) ---
+  // --- BANNIÈRE EN DIRECT EN HAUT (STYLE NETFLIX ROUGE & NOIR) ---
   Widget _buildCanalHeroBanner(List<Item> list, Color accent) {
     final ch = _focusedChannel ?? (list.isNotEmpty ? list.first : null);
     if (ch == null) return const SizedBox.shrink();
@@ -274,13 +275,13 @@ class _BrowsePageState extends State<BrowsePage> {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-                gradient: LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
           colors: [
-            const Color(0xFF141B2D),
-            const Color(0xFF0E1422),
-            accent.withValues(alpha: 0.16),
+                        const Color(0xFF1A1A1A),
+            const Color(0xFF121212),
+            accent.withValues(alpha: 0.18),
           ],
         ),
         border: Border.all(
@@ -289,7 +290,7 @@ class _BrowsePageState extends State<BrowsePage> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.45),
+            color: Colors.black.withValues(alpha: 0.55),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
@@ -298,15 +299,15 @@ class _BrowsePageState extends State<BrowsePage> {
       child: Row(
         children: [
           Container(
-            width: 130,
+            width: 132,
             height: 86,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.35),
+              color: const Color(0xFF222222),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
             ),
-            child: Center(child: _logo(ch, width: 100, height: 60)),
+            child: Center(child: _logo(ch, width: 104, height: 60)),
           ),
           const SizedBox(width: 22),
           Expanded(
@@ -320,15 +321,15 @@ class _BrowsePageState extends State<BrowsePage> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.18),
+                        color: accent.withValues(alpha: 0.22),
                         borderRadius: BorderRadius.circular(6),
                         border:
-                            Border.all(color: accent.withValues(alpha: 0.7)),
+                            Border.all(color: accent.withValues(alpha: 0.85)),
                       ),
                       child: Text(
                         'CH $channelNum',
-                        style: TextStyle(
-                          color: accent,
+                        style: const TextStyle(
+                          color: Colors.white,
                           fontSize: 11,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 0.8,
@@ -411,28 +412,26 @@ class _BrowsePageState extends State<BrowsePage> {
           ),
           const SizedBox(width: 16),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.45),
+              color: accent,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: accent, width: 1.4),
+              boxShadow: [
+                BoxShadow(
+                  color: accent.withValues(alpha: 0.45),
+                  blurRadius: 10,
+                ),
+              ],
             ),
-            child: Row(
+            child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: accent,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 7),
+                Icon(Icons.circle, size: 8, color: Colors.white),
+                SizedBox(width: 7),
                 Text(
                   'EN DIRECT',
                   style: TextStyle(
-                    color: accent,
+                    color: Colors.white,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 1,
@@ -481,7 +480,7 @@ class _BrowsePageState extends State<BrowsePage> {
             : null;
         final ratio = _progRatio(curProg);
 
-        if (cachedProgs == null && i < 18) {
+        if (cachedProgs == null && i < 24) {
           _prefetchCardEpg(it);
         }
 
@@ -512,12 +511,12 @@ class _BrowsePageState extends State<BrowsePage> {
                     end: Alignment.bottomRight,
                     colors: hasFocus
                         ? [
-                            const Color(0xFF1C263B),
-                            accent.withValues(alpha: 0.22),
+                            const Color(0xFF261214),
+                            accent.withValues(alpha: 0.25),
                           ]
                         : [
-                            const Color(0xFF151B29),
-                            const Color(0xFF0F131E),
+                            const Color(0xFF1A1A1A),
+                            const Color(0xFF121212),
                           ],
                   ),
                   border: Border.all(
@@ -529,7 +528,7 @@ class _BrowsePageState extends State<BrowsePage> {
                   boxShadow: hasFocus
                       ? [
                           BoxShadow(
-                            color: accent.withValues(alpha: 0.35),
+                            color: accent.withValues(alpha: 0.40),
                             blurRadius: 16,
                             spreadRadius: 1,
                           )
@@ -551,48 +550,41 @@ class _BrowsePageState extends State<BrowsePage> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            '${i + 1}',
-                            style: TextStyle(
-                              color: hasFocus ? Colors.black : Colors.white70,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 11,
-                            ),
+                                                      '${i + 1}',
+                          style: TextStyle(
+                            color: hasFocus ? Colors.white : Colors.white70,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const Spacer(),
-                        ExcludeFocus(
-                          child: GestureDetector(
-                            onTap: () =>
-                                setState(() => app.store.toggleFav(it)),
-                            child: Icon(
-                              fav
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                              color: fav ? Colors.redAccent : Colors.white30,
-                              size: 18,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    Expanded(
-                      child: Center(
-                        child: _logo(it, width: 92, height: 48),
                       ),
+                      const Spacer(),
+                      if (fav)
+                        Icon(Icons.favorite_rounded, size: 15, color: accent)
+                      else
+                        const Icon(Icons.favorite_border_rounded,
+                            size: 15, color: Colors.white24),
+                    ],
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: _logo(it, width: 92, height: 48),
                     ),
-                    Text(
-                      it.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: hasFocus ? accent : Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13.5,
-                      ),
+                  ),
+                  Text(
+                    it.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
                     ),
+                  ),
+                  if (curProg != null) ...[
                     const SizedBox(height: 2),
                     Text(
-                      curProg != null ? curProg.title : 'Programme en direct',
+                      curProg.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -600,27 +592,48 @@ class _BrowsePageState extends State<BrowsePage> {
                         fontSize: 11.5,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 5),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(3),
                       child: LinearProgressIndicator(
-                        value: curProg != null ? ratio : 0.35,
+                        value: ratio,
                         minHeight: 3,
                         backgroundColor: Colors.white12,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          hasFocus ? accent : accent.withValues(alpha: 0.65),
-                        ),
+                        valueColor: AlwaysStoppedAnimation<Color>(accent),
                       ),
                     ),
+                  ] else ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: hasFocus ? accent : Colors.white38,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Text(
+                          'Direct TV',
+                          style: TextStyle(
+                            color: Colors.white54,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
-                ),
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    },
+  );
+}
 
   Widget _vodGrid(List<Item> list) {
     if (list.isEmpty) {
@@ -743,4 +756,3 @@ class _BrowsePageState extends State<BrowsePage> {
     );
   }
 }
-
