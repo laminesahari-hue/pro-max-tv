@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:android_intent_plus/android_intent.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -183,12 +185,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (!kIsWeb) {
       try {
         final dynamic dyn = player.platform;
-        // Décodage matériel direct sans copie CPU + saut d'images en retard
-        dyn.setProperty('hwdec', useHw ? 'mediacodec,auto-safe' : 'no');
-        dyn.setProperty('deinterlace', _live ? 'no' : 'auto');
+        // Réglage optimal pour puces Amlogic (TwinBox 4K / Android TV 12) :
+        // mediacodec-copy évite le slow motion et les blocages sur le FHD 1080i/50fps
+        dyn.setProperty('hwdec', useHw ? 'mediacodec-copy,mediacodec,auto-safe' : 'no');
+        dyn.setProperty('vd-lavc-threads', '4');
+        dyn.setProperty('deinterlace', 'auto');
         dyn.setProperty('video-sync', 'audio');
-        dyn.setProperty('framedrop', 'vo');
-        dyn.setProperty('vd-lavc-fast', 'yes');
+        dyn.setProperty('framedrop', 'decoder+vo');
         dyn.setProperty('scale', 'bilinear');
 
         // Décodage audio complet (FFmpeg + Passthrough AC3 / EAC3 / DTS / TrueHD)
@@ -199,15 +202,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
           dyn.setProperty('audio-spdif', 'ac3,eac3,dts,dts-hd,truehd');
         }
 
+        // Tampon réseau renforcé pour les flux FHD à haut débit
+        dyn.setProperty('cache', 'yes');
+        dyn.setProperty('demuxer-max-bytes', '32MiB');
+        dyn.setProperty('demuxer-readahead-secs', '12');
         dyn.setProperty('reconnect', '1');
         dyn.setProperty('reconnect-streamed', '1');
         dyn.setProperty('reconnect-on-network-error', '1');
         dyn.setProperty('reconnect-delay-max', '3');
         dyn.setProperty('network-timeout', '15');
         dyn.setProperty('tls-verify', 'no');
-        dyn.setProperty('demuxer-readahead-secs', '10');
       } catch (_) {}
     }
+    
     
     
     
@@ -1259,8 +1266,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
           colors: <Color>[
-            Color(0xF20B0B0B)
-            Color(0xF20B0B0B)
+            Color(0xF20B0B0B),
+            Color(0xF20B0B0B),
             Colors.transparent,
           ],
         ),
@@ -1277,17 +1284,28 @@ class _PlayerScreenState extends State<PlayerScreen> {
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: Colors.white12),
             ),
-            child: _item.image.isNotEmpty
-                ? Image.network(
-                    _item.image,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Icon(
-                      Icons.live_tv,
-                      color: Colors.white70,
-                      size: 30,
-                    ),
-                  )
-                : const Icon(Icons.live_tv, color: Colors.white70, size: 30),
+                              child: _item.image.trim().isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: _item.image.trim(),
+                          fit: BoxFit.contain,
+                          memCacheWidth: 200,
+                          placeholder: (_, __) => const Icon(
+                            Icons.live_tv_rounded,
+                            color: Colors.white30,
+                            size: 28,
+                          ),
+                          errorWidget: (_, __, ___) => const Icon(
+                            Icons.live_tv_rounded,
+                            color: Colors.white70,
+                            size: 30,
+                          ),
+                        )
+                      : const Icon(Icons.live_tv_rounded,
+                          color: Colors.white70, size: 30),
+            
+                    
+                  
+                
           ),
           const SizedBox(width: 18),
           Expanded(
