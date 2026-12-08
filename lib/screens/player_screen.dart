@@ -1588,14 +1588,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
               final ch = recents[i];
               final isCurrent = ch.id == _item.id;
               return InkWell(
-                onTap: () {
+                                onTap: () {
                   final targetIdx = _allChannels.indexWhere((x) => x.id == ch.id);
                   if (targetIdx >= 0) {
                     _jumpToIndex(targetIdx);
-                  } else {
-                    openItem(context, ch, channels: recents);
                   }
                 },
+                
                 borderRadius: BorderRadius.circular(10),
                 child: Builder(
                   builder: (ctx) {
