@@ -744,12 +744,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (event is KeyDownEvent) {
       
 
-                  if (_chanList) {
+                        if (_chanList) {
         if (key == LogicalKeyboardKey.arrowLeft) {
           if (!_focusFolders && _cats.isNotEmpty) {
             setState(() => _focusFolders = true);
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _foldersFocus.requestFocus();
+              if (mounted) _foldersFocus.nextFocus();
             });
             return true;
           }
@@ -758,13 +758,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
           if (_focusFolders) {
             setState(() => _focusFolders = false);
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _channelsFocus.requestFocus();
+              if (mounted) _channelsFocus.nextFocus();
             });
             return true;
           }
         }
         return false;
-                  }
+                        }
+      
       
 
       if (_panel) {
@@ -1081,22 +1082,22 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     child: _buildBottomControls(),
                   ),
 
-                                
-                                  // Double colonne : Dossiers (220px) + Chaînes (360px)
-                if (_live && _chanList)
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: _focusFolders ? 580 : 390,
-                    child: Row(
-                                        children: <Widget>[
-                    if (_focusFolders)
+                                            // Double colonne : Dossiers (220px) + Chaînes (360px)
+            if (_live && _chanList)
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: _cats.isNotEmpty ? 580 : 380,
+                child: Row(
+                  children: <Widget>[
+                    if (_cats.isNotEmpty)
                       SizedBox(
                         width: 220,
                         child: FocusTraversalGroup(
                           child: Focus(
                             focusNode: _foldersFocus,
+                            skipTraversal: true,
                             child: _buildFoldersColumn(),
                           ),
                         ),
@@ -1105,6 +1106,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       child: FocusTraversalGroup(
                         child: Focus(
                           focusNode: _channelsFocus,
+                          skipTraversal: true,
                           child: _buildChannelDrawer(),
                         ),
                       ),
@@ -1112,6 +1114,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ],
                 ),
               ),
+                
 
             // Panneau latéral droit : Audio, Sous-titres, Qualité & Favoris
             if (_panel)
@@ -1256,8 +1259,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
           colors: <Color>[
-            Color(0xF2121417),
-            Color(0xCC121417),
+            Color(0xF20B0B0B)
+            Color(0xF20B0B0B)
             Colors.transparent,
           ],
         ),
