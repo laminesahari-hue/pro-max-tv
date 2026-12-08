@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../core/models.dart';
@@ -18,8 +19,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   late final AppScope app;
   late Future<void> _f;
-    final ScrollController _scrollCtrl = ScrollController();
-  
+  final ScrollController _scrollCtrl = ScrollController();
 
   List<Item> _live = [];
   List<Item> _featured = [];
@@ -57,6 +57,7 @@ class _HomePageState extends State<HomePage> {
       });
     });
   }
+
   @override
   void dispose() {
     _focusDebounce?.cancel();
@@ -64,8 +65,6 @@ class _HomePageState extends State<HomePage> {
     _scrollCtrl.dispose();
     super.dispose();
   }
-  
-  
 
   List<Item> _topRecent(List<Item> list, int maxCount) {
     if (list.isEmpty) return [];
@@ -117,7 +116,7 @@ class _HomePageState extends State<HomePage> {
     _startAutoRotate();
   }
 
-    void _onSpotlightFocus(Item item) {
+  void _onSpotlightFocus(Item item) {
     if (_scrollCtrl.hasClients && _scrollCtrl.offset > 0) {
       _scrollCtrl.animateTo(
         0,
@@ -134,19 +133,18 @@ class _HomePageState extends State<HomePage> {
         _startAutoRotate();
       }
     });
-    }
-  
+  }
 
   @override
   Widget build(BuildContext context) {
-    const neonGreen = Color(0xFF69F028);
+    const netflixRed = Color(0xFFE50914);
 
     return FutureBuilder<void>(
       future: _f,
       builder: (_, snap) {
         if (snap.connectionState != ConnectionState.done) {
           return const Center(
-            child: CircularProgressIndicator(color: neonGreen),
+            child: CircularProgressIndicator(color: netflixRed),
           );
         }
         if (snap.hasError) {
@@ -180,7 +178,7 @@ class _HomePageState extends State<HomePage> {
                   _FullscreenShowcase(
                     active: activeItem,
                     items: _featured,
-                    accent: neonGreen,
+                    accent: netflixRed,
                     onFocusItem: _onSpotlightFocus,
                     onTapItem: (item) => openItem(context, item),
                   )
@@ -188,9 +186,9 @@ class _HomePageState extends State<HomePage> {
                   const SizedBox(height: 84),
                 if (cont.isNotEmpty)
                   _LandscapeRail(
-                    title: 'Reprendre la lecture',
+                    title: 'CONTINUER À REGARDER',
                     items: [for (final e in cont) e.item],
-                    accent: neonGreen,
+                    accent: netflixRed,
                     progress: (i) => byKey[i.key]!.progress,
                     onTap: (i) {
                       final e = byKey[i.key]!;
@@ -208,30 +206,30 @@ class _HomePageState extends State<HomePage> {
                   ),
                 if (recentLive.isNotEmpty)
                   _LandscapeRail(
-                    title: 'Chaînes récentes',
+                    title: 'CHAÎNES RÉCENTES',
                     items: recentLive,
-                    accent: neonGreen,
+                    accent: netflixRed,
                     onTap: (i) => openItem(context, i, channels: recentLive),
                   ),
                 if (!app.api.hasVod && _live.isNotEmpty)
                   _LandscapeRail(
-                    title: 'Chaînes en direct',
+                    title: 'CHAÎNES EN DIRECT',
                     items: _live,
-                    accent: neonGreen,
+                    accent: netflixRed,
                     onTap: (i) => openItem(context, i, channels: _live),
                   ),
                 if (fewMovies.isNotEmpty)
                   _LandscapeRail(
-                    title: 'films',
+                    title: 'NOUVEAUTÉS FILMS',
                     items: fewMovies,
-                    accent: neonGreen,
+                    accent: netflixRed,
                     onTap: (i) => openItem(context, i),
                   ),
                 if (fewSeries.isNotEmpty)
                   _LandscapeRail(
-                    title: 'séries',
+                    title: 'SÉRIES POPULAIRES',
                     items: fewSeries,
-                    accent: neonGreen,
+                    accent: netflixRed,
                     onTap: (i) => openItem(context, i),
                   ),
                 const SizedBox(height: 36),
@@ -243,7 +241,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 }
-
 
 String _itemBackdrop(Item item) {
   final bg = item.raw['backdrop_path'];
@@ -287,14 +284,12 @@ class _FullscreenShowcase extends StatelessWidget {
   Widget build(BuildContext context) {
     final h = MediaQuery.of(context).size.height;
     final w = MediaQuery.of(context).size.width;
-    // Vitrine plus haute pour bien laisser voir l'arrière-plan
     final stageHeight = (h * 0.94).clamp(460.0, 820.0);
     final bgUrl = _itemBackdrop(active);
     final plot = _plotOf(active);
     final year = _yearOf(active);
     final kindLabel = active.kind == Kind.series ? 'Série' : 'Film';
 
-    // Calcul exact pour afficher 4 vignettes côte à côte dans la bannière
     final sidePad = w >= 720 ? 44.0 : 20.0;
     const gap = 16.0;
     final cardW = ((w - (sidePad * 2) - (gap * 3)) / 4).clamp(170.0, 320.0);
@@ -305,32 +300,31 @@ class _FullscreenShowcase extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.network(
-            bgUrl,
+          CachedNetworkImage(
+            imageUrl: bgUrl,
             fit: BoxFit.cover,
             alignment: Alignment.topCenter,
-            cacheWidth: 1280,
-            gaplessPlayback: true,
-            errorBuilder: (_, __, ___) =>
-                Container(color: const Color(0xFF121722)),
+            memCacheWidth: 1280,
+            errorWidget: (_, __, ___) =>
+                Container(color: const Color(0xFF141414)),
           ),
-          // Dégradé gauche léger pour préserver la visibilité de l'image à droite et en haut
+          // Dégradé gauche noir profond
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
-                stops: const [0.0, 0.38, 0.75, 1.0],
+                stops: const [0.0, 0.42, 0.78, 1.0],
                 colors: [
-                  const Color(0xFF0A0D12).withOpacity(0.88),
-                  const Color(0xFF0A0D12).withOpacity(0.45),
+                  const Color(0xFF0B0B0B).withOpacity(0.92),
+                  const Color(0xFF0B0B0B).withOpacity(0.50),
                   Colors.transparent,
                   Colors.transparent,
                 ],
               ),
             ),
           ),
-          // Dégradé bas descendu pour dégager la moitié haute de l'arrière-plan
+                    // Dégradé bas noir profond
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -338,19 +332,19 @@ class _FullscreenShowcase extends StatelessWidget {
                 end: Alignment.bottomCenter,
                 stops: const [0.0, 0.62, 0.88, 1.0],
                 colors: [
-                  Colors.black.withOpacity(0.25),
+                  Colors.black.withOpacity(0.30),
                   Colors.transparent,
-                  const Color(0xFF0A0D12).withOpacity(0.82),
-                  const Color(0xFF0A0D12),
+                  const Color(0xFF0B0B0B).withOpacity(0.85),
+                  const Color(0xFF0B0B0B),
                 ],
               ),
             ),
           ),
-          // Infos descendues juste au-dessus des 4 vignettes
+          // Infos et bouton d'action au-dessus des 4 vignettes
           Positioned(
             left: sidePad,
             bottom: 138,
-            right: w >= 720 ? w * 0.44 : 20,
+            right: w >= 720 ? w * 0.42 : 20,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -363,16 +357,15 @@ class _FullscreenShowcase extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                                                color: accent.withOpacity(0.20),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: accent, width: 1),
+                        color: accent,
+                        borderRadius: BorderRadius.circular(5),
                       ),
                       child: Text(
                         kindLabel.toUpperCase(),
-                        style: TextStyle(
-                          color: accent,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w900,
                           letterSpacing: 0.8,
                         ),
                       ),
@@ -393,7 +386,7 @@ class _FullscreenShowcase extends StatelessWidget {
                       Icon(Icons.star_rounded, color: accent, size: 17),
                       const SizedBox(width: 3),
                       Text(
-                        active.rating5.toStringAsFixed(1),
+                        'IMDb ${active.rating5.toStringAsFixed(1)}',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 13,
@@ -405,7 +398,7 @@ class _FullscreenShowcase extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  active.name,
+                  active.name.toUpperCase(),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -428,19 +421,43 @@ class _FullscreenShowcase extends StatelessWidget {
                     ),
                   ),
                 ],
-                const SizedBox(height: 8),
-                Text(
-                  'Pro Max TV Originals',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.9),
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                  ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: () => onTapItem(active),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      icon: const Icon(Icons.play_arrow_rounded, size: 22),
+                      label: const Text(
+                        'Regarder',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w900, fontSize: 14),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'MYTVMAX PRO ORIGINALS',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.85),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-          // 4 vignettes horizontales descendues tout en bas de la vitrine
+          // 4 vignettes horizontales en bas de la vitrine
           Positioned(
             left: 0,
             right: 0,
@@ -472,7 +489,7 @@ class _FullscreenShowcase extends StatelessWidget {
   }
 }
 
-// --- RANGÉE HORIZONTALE À 4 AFFICHES (POUR QUELQUES FILMS, QUELQUES SÉRIES, ETC.) ---
+// --- RANGÉE HORIZONTALE À 4 AFFICHES ---
 class _LandscapeRail extends StatelessWidget {
   final String title;
   final List<Item> items;
@@ -493,7 +510,6 @@ class _LandscapeRail extends StatelessWidget {
     final w = MediaQuery.of(context).size.width;
     final sidePad = w >= 720 ? 44.0 : 20.0;
     const gap = 16.0;
-    // Largeur calculée pour afficher exactement 4 cartes horizontales à l'écran
     final cardW = ((w - (sidePad * 2) - (gap * 3)) / 4).clamp(170.0, 340.0);
     final cardH = (cardW * 0.56).clamp(108.0, 185.0);
 
@@ -502,13 +518,27 @@ class _LandscapeRail extends StatelessWidget {
       children: [
         Padding(
           padding: EdgeInsets.fromLTRB(sidePad, 18, sidePad, 10),
-          child: Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-            ),
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                height: 18,
+                margin: const EdgeInsets.only(right: 10),
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.6,
+                ),
+              ),
+            ],
           ),
         ),
         SizedBox(
@@ -593,13 +623,13 @@ class _LandscapePosterCardState extends State<_LandscapePosterCard> {
           borderRadius: BorderRadius.circular(11),
           child: Stack(
             fit: StackFit.expand,
-            children: [
-              Image.network(
-                widget.imageUrl,
+                        children: [
+              CachedNetworkImage(
+                imageUrl: widget.imageUrl,
                 fit: BoxFit.cover,
-                cacheWidth: 500,
-                errorBuilder: (_, __, ___) => Container(
-                  color: const Color(0xFF1A202C),
+                memCacheWidth: 500,
+                errorWidget: (_, __, ___) => Container(
+                  color: const Color(0xFF1A1A1A),
                   alignment: Alignment.center,
                   padding: const EdgeInsets.all(10),
                   child: Text(
@@ -637,7 +667,7 @@ class _LandscapePosterCardState extends State<_LandscapePosterCard> {
                     child: const Icon(
                       Icons.workspace_premium_rounded,
                       size: 14,
-                      color: Colors.black,
+                      color: Colors.white,
                     ),
                   ),
                 )
@@ -646,61 +676,61 @@ class _LandscapePosterCardState extends State<_LandscapePosterCard> {
                   top: 8,
                   right: 8,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.75),
+                      color: Colors.black.withOpacity(0.78),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.star_rounded, color: widget.accent, size: 13),
+                        Icon(Icons.star_rounded,
+                            color: widget.accent, size: 13),
                         const SizedBox(width: 2),
-                                                  Text(
-                            widget.item.rating5.toStringAsFixed(1),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
+                        Text(
+                          widget.item.rating5.toStringAsFixed(1),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
-                Positioned(
-                  left: 10,
-                  right: 10,
-                  bottom: widget.progressValue != null ? 10 : 8,
-                  child: Text(
-                    widget.item.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                if (widget.progressValue != null)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: LinearProgressIndicator(
-                      value: widget.progressValue!.clamp(0.0, 1.0),
-                      minHeight: 4,
-                      backgroundColor: Colors.white24,
-                      valueColor: AlwaysStoppedAnimation<Color>(widget.accent),
-                    ),
+              Positioned(
+                left: 10,
+                right: 10,
+                bottom: widget.progressValue != null ? 10 : 8,
+                child: Text(
+                  widget.item.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
                   ),
-              ],
-            ),
+                ),
+              ),
+              if (widget.progressValue != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: LinearProgressIndicator(
+                    value: widget.progressValue!.clamp(0.0, 1.0),
+                    minHeight: 4,
+                    backgroundColor: Colors.white24,
+                    valueColor: AlwaysStoppedAnimation(widget.accent),
+                  ),
+                ),
+            ],
           ),
         ),
-      );
+      ),
+    );
   }
 }
-
-
