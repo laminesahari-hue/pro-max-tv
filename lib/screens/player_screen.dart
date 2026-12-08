@@ -179,35 +179,35 @@ class _PlayerScreenState extends State<PlayerScreen> {
         enableHardwareAcceleration: useHw,
       ),
     );
-
     if (!kIsWeb) {
       try {
         final dynamic dyn = player.platform;
-        dyn.setProperty('hwdec', useHw ? 'mediacodec-copy' : 'no');
-        dyn.setProperty('deinterlace', 'auto');
+        // Décodage matériel direct sans copie CPU + saut d'images en retard
+        dyn.setProperty('hwdec', useHw ? 'mediacodec,auto-safe' : 'no');
+        dyn.setProperty('deinterlace', _live ? 'no' : 'auto');
         dyn.setProperty('video-sync', 'audio');
-                // Décodage audio complet (FFmpeg + Passthrough AC3 / EAC3 / DTS / TrueHD)
+        dyn.setProperty('framedrop', 'vo');
+        dyn.setProperty('vd-lavc-fast', 'yes');
+        dyn.setProperty('scale', 'bilinear');
+
+        // Décodage audio complet (FFmpeg + Passthrough AC3 / EAC3 / DTS / TrueHD)
         dyn.setProperty('audio-channels', 'auto');
         dyn.setProperty('ad-lavc-downmix', 'yes');
         dyn.setProperty('audio-normalize-downmix', 'yes');
         if (st.get<bool>('audio_passthrough', false)) {
           dyn.setProperty('audio-spdif', 'ac3,eac3,dts,dts-hd,truehd');
         }
-        
-        
+
         dyn.setProperty('reconnect', '1');
         dyn.setProperty('reconnect-streamed', '1');
         dyn.setProperty('reconnect-on-network-error', '1');
         dyn.setProperty('reconnect-delay-max', '3');
         dyn.setProperty('network-timeout', '15');
         dyn.setProperty('tls-verify', 'no');
-        
-        
-        
         dyn.setProperty('demuxer-readahead-secs', '10');
-        
       } catch (_) {}
     }
+    
     
     
     
