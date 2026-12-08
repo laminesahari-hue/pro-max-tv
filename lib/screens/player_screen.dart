@@ -1408,22 +1408,28 @@ class _PlayerScreenState extends State<PlayerScreen> {
   
 
   // --- BARRE DE CONTRÔLE EN BAS ---
-  Widget _buildBottomControls() {
+    Widget _buildBottomControls() {
     final isFav = app.store.isFav(_item);
+    final recents = _live ? app.store.recentLive().take(8).toList() : <Item>[];
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
-          colors: <Color>[Color(0xF2070B14), Colors.transparent],
+          colors: <Color>[Color(0xF50B0B0B), Color(0xCC0B0B0B), Colors.transparent],
         ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
+          if (_live && recents.isNotEmpty) ...<Widget>[
+            _buildRecentChannelsStrip(recents),
+            const SizedBox(height: 12),
+          ],
           if (!_live)
+          
             StreamBuilder<Duration>(
               stream: player.stream.position,
               builder: (_, snap) {
@@ -1555,7 +1561,112 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   
-
+  Widget _buildRecentChannelsStrip(List<Item> recents) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        const Padding(
+          padding: EdgeInsets.only(left: 2, bottom: 6),
+          child: Text(
+            'CHAÎNES RÉCENTES',
+            style: TextStyle(
+              color: Colors.white60,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.9,
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 54,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: recents.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, i) {
+              final ch = recents[i];
+              final isCurrent = ch.id == _item.id;
+              return InkWell(
+                onTap: () {
+                  final targetIdx = _allChannels.indexWhere((x) => x.id == ch.id);
+                  if (targetIdx >= 0) {
+                    _jumpToIndex(targetIdx);
+                  } else {
+                    openItem(context, ch, channels: recents);
+                  }
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Builder(
+                  builder: (ctx) {
+                    final focused = Focus.of(ctx).hasFocus;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 120),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: focused
+                            ? _kNeon.withValues(alpha: 0.28)
+                            : (isCurrent
+                                ? _kNeon.withValues(alpha: 0.16)
+                                : const Color(0xFF181818)),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: focused
+                              ? Colors.white
+                              : (isCurrent ? _kNeon : Colors.white12),
+                          width: focused ? 2 : 1.2,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          SizedBox(
+                            width: 34,
+                            height: 28,
+                            child: ch.image.trim().isNotEmpty
+                                ? CachedNetworkImage(
+                                    imageUrl: ch.image.trim(),
+                                    fit: BoxFit.contain,
+                                    memCacheWidth: 100,
+                                    errorWidget: (_, __, ___) => const Icon(
+                                      Icons.live_tv_rounded,
+                                      size: 18,
+                                      color: Colors.white54,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.live_tv_rounded,
+                                    size: 18,
+                                    color: Colors.white54,
+                                  ),
+                          ),
+                          const SizedBox(width: 8),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 125),
+                            child: Text(
+                              ch.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+  
   // --- TIROIR GAUCHE : LISTE COMPACTE (NUMÉRO + LOGO + NOM + EPG EN DESSOUS) ---
   
     Widget _buildChannelDrawer() {
