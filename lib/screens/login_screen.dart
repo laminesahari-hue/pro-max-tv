@@ -248,8 +248,11 @@ function setType(t,el){
   document.getElementById('m3uFileBox').style.display=t==='m3u'?'block':'none';
   document.getElementById('magFields').style.display=t==='mag'?'block':'none';
   document.getElementById('urlLbl').innerText=t==='m3u'?'URL de la playlist (ou fichier ci-dessous)':(t==='mag'?'URL du portail':'URL du serveur');
-  document.getElementById('url').placeholder=t==='m3u'?'http://exemple.com:'';
+    
 }
+
+  
+
 function readM3u(inp){
   const f=inp.files[0];
   if(!f){m3uContent='';return;}
