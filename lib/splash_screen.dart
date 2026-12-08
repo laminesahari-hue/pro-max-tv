@@ -13,11 +13,9 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
-  late final Animation<double> _borderProgress;
-  late final Animation<double> _titleOpacity;
-  late final Animation<double> _titleScale;
-  late final Animation<double> _badgeOpacity;
-  late final Animation<Offset> _badgeSlide;
+  late final Animation<double> _opacity;
+  late final Animation<double> _scale;
+  late final Animation<double> _glowOpacity;
   Timer? _navTimer;
 
   @override
@@ -26,46 +24,33 @@ class _SplashScreenState extends State<SplashScreen>
 
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 1600),
     );
 
-    _borderProgress = CurvedAnimation(
+    _opacity = CurvedAnimation(
       parent: _ctrl,
-      curve: const Interval(0.0, 0.55, curve: Curves.easeInOutCubic),
+      curve: const Interval(0.0, 0.55, curve: Curves.easeOut),
     );
 
-    _titleOpacity = CurvedAnimation(
-      parent: _ctrl,
-      curve: const Interval(0.25, 0.70, curve: Curves.easeOut),
-    );
-    _titleScale = Tween<double>(begin: 0.90, end: 1.0).animate(
+    _scale = Tween<double>(begin: 0.85, end: 1.0).animate(
       CurvedAnimation(
         parent: _ctrl,
-        curve: const Interval(0.25, 0.75, curve: Curves.easeOutBack),
+        curve: const Interval(0.0, 0.85, curve: Curves.easeOutCubic),
       ),
     );
 
-    _badgeOpacity = CurvedAnimation(
+    _glowOpacity = CurvedAnimation(
       parent: _ctrl,
-      curve: const Interval(0.50, 0.95, curve: Curves.easeOut),
-    );
-    _badgeSlide = Tween<Offset>(
-      begin: const Offset(0.20, 0.0),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _ctrl,
-        curve: const Interval(0.50, 1.0, curve: Curves.easeOutCubic),
-      ),
+      curve: const Interval(0.35, 1.0, curve: Curves.easeInOut),
     );
 
     _ctrl.forward();
 
-    _navTimer = Timer(const Duration(milliseconds: 2200), () {
+    _navTimer = Timer(const Duration(milliseconds: 2400), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 300),
+          transitionDuration: const Duration(milliseconds: 400),
           pageBuilder: (_, __, ___) => widget.nextScreen,
           transitionsBuilder: (_, anim, __, child) =>
               FadeTransition(opacity: anim, child: child),
@@ -84,103 +69,44 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A1633),
+      backgroundColor: Colors.black,
       body: Center(
         child: AnimatedBuilder(
           animation: _ctrl,
           builder: (context, _) {
-            return SizedBox(
-              width: 240,
-              height: 132,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    left: 12,
-                    top: 12,
-                    width: 196,
-                    height: 84,
-                    child: CustomPaint(
-                      painter: _LogoFramePainter(
-                        progress: _borderProgress.value,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 12,
-                    top: 12,
-                    width: 196,
-                    height: 84,
-                    child: Center(
-                      child: FadeTransition(
-                        opacity: _titleOpacity,
-                        child: ScaleTransition(
-                          scale: _titleScale,
-                          child: const Text(
-                            'myTV',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 44,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.8,
+            return FadeTransition(
+              opacity: _opacity,
+              child: ScaleTransition(
+                scale: _scale,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // Halo rouge subtil derrière le logo
+                        Opacity(
+                          opacity: _glowOpacity.value * 0.45,
+                          child: Container(
+                            width: 340,
+                            height: 60,
+                            decoration: BoxDecoration(
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFFE50914).withOpacity(0.6),
+                                  blurRadius: 65,
+                                  spreadRadius: 10,
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                      ),
+                        // Texte MYTVMAX PRO style Netflix (légèrement arqué)
+                        const _NetflixArcLogo(text: 'MYTVMAX PRO'),
+                      ],
                     ),
-                  ),
-                  Positioned(
-                    right: 12,
-                    bottom: 14,
-                    child: FadeTransition(
-                      opacity: _badgeOpacity,
-                      child: SlideTransition(
-                        position: _badgeSlide,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            const Text(
-                              'max',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 21,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(width: 7),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    Color(0xFFFF3B30),
-                                    Color(0xFFB80D0D),
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Text(
-                                'PRO',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           },
@@ -190,43 +116,54 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-class _LogoFramePainter extends CustomPainter {
-  final double progress;
+class _NetflixArcLogo extends StatelessWidget {
+  final String text;
 
-  _LogoFramePainter({required this.progress});
+  const _NetflixArcLogo({required this.text});
 
   @override
-  void paint(Canvas canvas, Size size) {
-    if (progress <= 0) return;
+  Widget build(BuildContext context) {
+    final chars = text.split('');
+    final mid = (chars.length - 1) / 2.0;
 
-    final paint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.0
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: List.generate(chars.length, (index) {
+        final dist = (index - mid).abs();
+        // Légère augmentation de taille sur les bords pour reproduire la courbe cinéma
+        final scaleY = 1.0 + (dist * dist) * 0.0055;
+        final translateY = -(dist * dist) * 0.14;
 
-    const r = 14.0;
-    final w = size.width;
-    final h = size.height;
-
-    final path = Path()
-      ..moveTo(w, h * 0.66)
-      ..lineTo(w, r)
-      ..arcToPoint(Offset(w - r, 0), radius: const Radius.circular(r))
-      ..lineTo(r, 0)
-      ..arcToPoint(Offset(0, r), radius: const Radius.circular(r))
-      ..lineTo(0, h - r)
-      ..arcToPoint(Offset(r, h), radius: const Radius.circular(r))
-      ..lineTo(w * 0.48, h);
-
-    for (final metric in path.computeMetrics()) {
-      final extract = metric.extractPath(0, metric.length * progress);
-      canvas.drawPath(extract, paint);
-    }
+        return Transform.translate(
+          offset: Offset(0, translateY),
+          child: Transform.scale(
+            scaleY: scaleY,
+            alignment: Alignment.bottomCenter,
+            child: Text(
+              chars[index],
+              style: const TextStyle(
+                color: Color(0xFFE50914),
+                fontSize: 48,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.5,
+                shadows: [
+                  Shadow(
+                    color: Color(0xAA000000),
+                    offset: Offset(0, 6),
+                    blurRadius: 14,
+                  ),
+                  Shadow(
+                    color: Color(0x55E50914),
+                    offset: Offset(0, 0),
+                    blurRadius: 20,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant _LogoFramePainter oldDelegate) =>
-      oldDelegate.progress != progress;
 }
