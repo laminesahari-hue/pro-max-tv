@@ -320,20 +320,7 @@ class _GuidePageState extends State<GuidePage> {
                     'Appuyez sur OK pour ouvrir la chaîne en plein écran',
                     style: TextStyle(color: Colors.white54, fontSize: 12.5),
                   ),
-                if (p != null && p.desc.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Expanded(
-                    child: Text(
-                      p.desc,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white60,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ],
+                
               ],
             ),
           ),
