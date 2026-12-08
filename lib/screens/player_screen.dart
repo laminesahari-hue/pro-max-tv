@@ -10,7 +10,8 @@ import '../core/models.dart';
 import '../core/scope.dart';
 import '../data/catalog_repository.dart';
 
-const _kNeon = Color(0xFF69F028);
+const _kNeon = Color(0xFFE50914);
+
 
 String _fmt(Duration d) {
   String t(int n) => n.toString().padLeft(2, '0');
@@ -1484,7 +1485,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       focusNode: _playFocus,
                       style: IconButton.styleFrom(
                         backgroundColor: _kNeon,
-                        foregroundColor: Colors.black,
+                        foregroundColor: Colors.white,
+                        
                         padding: const EdgeInsets.all(12),
                       ),
                       icon: Icon(playing ? Icons.pause : Icons.play_arrow, size: 26),
@@ -1545,7 +1547,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         .name;
 
     return Container(
-      color: const Color(0xDC121417),
+      color: const Color(0xE60B0B0B),
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1618,19 +1620,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 9),
                               decoration: BoxDecoration(
-                                color: focused
-                                    ? Colors.white.withOpacity(0.12)
-                                    : (selected
-                                        ? Colors.white.withOpacity(0.06)
-                                        : Colors.transparent),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: focused
-                                      ? Colors.white
-                                      : Colors.transparent,
-                                  width: 1.5,
-                                ),
-                              ),
+                            color: focused
+                           ? _kNeon.withOpacity(0.24)
+                           : (selected
+                           ? _kNeon.withOpacity(0.14)
+                          : Colors.transparent),
+                          borderRadius: BorderRadius.circular(8),
+                         border: Border.all(
+                          color: focused ? _kNeon : Colors.transparent,
+                          width: 1.5,
+                            ),
+                           ),
+                              
                               child: Row(
                                 children: [
                                   SizedBox(
