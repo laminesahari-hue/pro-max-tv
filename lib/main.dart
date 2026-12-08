@@ -88,7 +88,7 @@ class _ProMaxAppState extends State<ProMaxApp> {
 
   @override
   Widget build(BuildContext context) {
-    const neonGreen = Color(0xFF69F028);
+    const netflixRed = Color(0xFFE50914);
     final mainScreen =
         (_profile == null || _api == null || _repo == null || _epg == null)
             ? ProfileFormScreen(first: true, onSave: _add)
@@ -105,20 +105,22 @@ class _ProMaxAppState extends State<ProMaxApp> {
             const ActivateIntent(),
       },
       child: MaterialApp(
-        title: 'myTV max PRO',
+        title: 'MYTVMAX PRO',
         debugShowCheckedModeBanner: false,
         themeMode: ThemeMode.dark,
         darkTheme: ThemeData(
           brightness: Brightness.dark,
           useMaterial3: true,
-          scaffoldBackgroundColor: const Color(0xFF0A0D12),
+          scaffoldBackgroundColor: const Color(0xFF0B0B0B),
           colorScheme: ColorScheme.fromSeed(
-            seedColor: neonGreen,
+            seedColor: netflixRed,
             brightness: Brightness.dark,
-            primary: neonGreen,
+            primary: netflixRed,
+            secondary: netflixRed,
+            surface: const Color(0xFF141414),
           ),
-          focusColor: neonGreen.withOpacity(0.28),
-          hoverColor: neonGreen.withOpacity(0.14),
+          focusColor: netflixRed.withOpacity(0.32),
+          hoverColor: netflixRed.withOpacity(0.16),
         ),
         builder: (context, child) {
           if (_profile == null || _api == null || _repo == null || _epg == null) {
