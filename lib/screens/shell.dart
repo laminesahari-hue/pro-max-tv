@@ -42,7 +42,6 @@ class _ShellState extends State<Shell> {
     }
   }
 
-
   Future<void> _resumeLast(AppScope app) async {
     final recents = app.store.recentLive();
     if (recents.isEmpty || !mounted) return;
@@ -59,7 +58,7 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final st = app.store;
-    const neonGreen = Color(0xFF69F028);
+    const netflixRed = Color(0xFFE50914);
 
     return ValueListenableBuilder(
       valueListenable: st.settings.listenable(),
@@ -80,7 +79,7 @@ class _ShellState extends State<Shell> {
         var i = tabs.indexWhere((t) => t.label == _sel);
         if (i < 0) i = 0;
 
-                final tick = st.get<int>('refresh', 0);
+        final tick = st.get<int>('refresh', 0);
         final page = isSettings
             ? KeyedSubtree(
                 key: ValueKey('Réglages$tick'),
@@ -95,7 +94,7 @@ class _ShellState extends State<Shell> {
         final topPad = MediaQuery.of(context).padding.top + 68;
 
         return Scaffold(
-          backgroundColor: const Color(0xFF0A0D12),
+          backgroundColor: const Color(0xFF0B0B0B),
           body: Stack(
             children: [
               Positioned.fill(
@@ -109,20 +108,24 @@ class _ShellState extends State<Shell> {
                 left: 0,
                 right: 0,
                 child: Container(
-                  color: isHome ? Colors.transparent : const Color(0xFF0A0D12),
+                  color: isHome ? Colors.transparent : const Color(0xFF0B0B0B),
                   child: SafeArea(
                     bottom: false,
                     child: _FloatingTopBar(
                       tabs: tabs,
                       selectedLabel: _sel,
-                      accent: neonGreen,
+                      accent: netflixRed,
                       opaque: !isHome,
                       onSelectLabel: (lbl) => setState(() => _sel = lbl),
                       onSearch: () => Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (_) => Scaffold(
-                            appBar: AppBar(title: const Text('Recherche')),
+                            backgroundColor: const Color(0xFF0B0B0B),
+                            appBar: AppBar(
+                              backgroundColor: const Color(0xFF0B0B0B),
+                              title: const Text('Recherche'),
+                            ),
                             body: const SearchPage(),
                           ),
                         ),
@@ -134,8 +137,6 @@ class _ShellState extends State<Shell> {
             ],
           ),
         );
-
-                          
       },
     );
   }
@@ -167,7 +168,7 @@ class _FloatingTopBar extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: isWide ? 32 : 14),
       decoration: opaque
           ? const BoxDecoration(
-              color: Color(0xFF0A0D12),
+              color: Color(0xFF0B0B0B),
               border: Border(bottom: BorderSide(color: Colors.white10)),
             )
           : BoxDecoration(
@@ -175,54 +176,46 @@ class _FloatingTopBar extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Colors.black.withOpacity(0.80),
-                  Colors.black.withOpacity(0.35),
+                  Colors.black.withOpacity(0.85),
+                  Colors.black.withOpacity(0.40),
                   Colors.transparent,
                 ],
               ),
             ),
-
       child: Row(
         children: [
-                  Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const Text(
-              'myTV ',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w900,
-                color: Colors.white,
-              ),
-            ),
-            Text(
-              'max ',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: accent,
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE51919),
-                borderRadius: BorderRadius.circular(5),
-              ),
-              child: const Text(
-                'PRO',
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                'MYTVMAX',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 22,
                   fontWeight: FontWeight.w900,
-                  color: Colors.white,
+                  color: accent,
                   letterSpacing: 0.8,
                 ),
               ),
-            ),
-          ],
-        ),
-
+              const SizedBox(width: 7),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: const Text(
+                  'PRO',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+            ],
+          ),
           const Spacer(),
           Flexible(
             flex: 4,
@@ -295,13 +288,17 @@ class _NavTabPillState extends State<_NavTabPill> {
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
         decoration: BoxDecoration(
           color: widget.selected
-              ? Colors.white.withOpacity(0.18)
+              ? widget.accent.withOpacity(0.24)
               : _focused
-                  ? widget.accent.withOpacity(0.22)
+                  ? widget.accent.withOpacity(0.32)
                   : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: _focused ? widget.accent : Colors.transparent,
+            color: _focused
+                ? Colors.white
+                : widget.selected
+                    ? widget.accent
+                    : Colors.transparent,
             width: 1.5,
           ),
         ),
@@ -334,7 +331,7 @@ class _CircleActionBtn extends StatefulWidget {
   });
 
   @override
-  State<_CircleActionBtn> createState() => _CircleActionBtnState();
+    State<_CircleActionBtn> createState() => _CircleActionBtnState();
 }
 
 class _CircleActionBtnState extends State<_CircleActionBtn> {
