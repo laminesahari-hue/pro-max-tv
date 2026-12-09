@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pro Max TV - Activer mon appareil</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #0f0f0f;
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+    .card {
+      background-color: #1a1a1a;
+      padding: 30px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+      border: 1px solid #2a2a2a;
+    }
+    h2 { margin-top: 0; text-align: center; color: #e50914; }
+    p.subtitle { text-align: center; color: #aaa; font-size: 14px; margin-bottom: 20px; }
+    label { display: block; font-size: 13px; color: #ccc; margin-top: 12px; }
+    input {
+      width: 100%;
+      padding: 12px;
+      margin-top: 5px;
+      border-radius: 8px;
+      border: 1px solid #333;
+      background-color: #252525;
+      color: white;
+      font-size: 15px;
+      box-sizing: border-box;
+    }
+    input:focus { outline: none; border-color: #e50914; }
+    hr { border: 0; border-top: 1px solid #333; margin: 20px 0; }
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 20px;
+      border-radius: 8px;
+      border: none;
+      background-color: #e50914;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background-color: #f6121d; }
+    #status { margin-top: 15px; text-align: center; font-size: 14px; font-weight: bold; }
+    .error { color: #ff4d4d; }
+    .success { color: #2ecc71; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Pro Max TV</h2>
+    <p class="subtitle">Connectez votre liste Xtream Codes à votre téléviseur</p>
+
+    <label>Device ID (affiché sur la TV)</label>
+    <input type="text" id="deviceId" placeholder="Ex: A4:B1:C9:88" autocapitalize="characters">
+
+    <label>Device Key (code à 6 chiffres)</label>
+    <input type="text" id="deviceKey" placeholder="Ex: 482910" inputmode="numeric">
+
+    <hr>
+
+    <label>URL du serveur</label>
+    <input type="url" id="serverUrl" placeholder="http://exemple.com:8080">
+
+    <label>Nom d'utilisateur</label>
+    <input type="text" id="username" placeholder="Votre identifiant">
+
+    <label>Mot de passe</label>
+    <input type="password" id="password" placeholder="Votre mot de passe">
+
+    <button id="submitBtn" onclick="savePlaylist()">Envoyer sur la TV</button>
+    <div id="status"></div>
+  </div>
+
+  <script type="module">
+    const base = "https://" + "www.gstatic" + ".com/firebasejs/10.12.2/";
+const { initializeApp } = await import(base + "firebase-app.js");
+const { getFirestore, doc, getDoc, setDoc } = await import(base + "firebase-firestore.js");
+    
+    const firebaseConfig = {
+      apiKey: "AIzaSyCASqq1RA46cbUAzHWeskQiSpdjCM2dGdQ",
+      authDomain: "mytvpromax-pro" + ".firebaseapp" + ".com",
+      
+      projectId: "mytvpromax-pro",
+      storageBucket: "mytvpromax-pro.firebasestorage.app",
+      messagingSenderId: "1072849320950",
+      appId: "1:1072849320950:web:7844ed6628c2b59514e5d7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    window.savePlaylist = async () => {
+      const id = document.getElementById('deviceId').value.trim().toUpperCase();
+      const key = document.getElementById('deviceKey').value.trim();
+      const serverUrl = document.getElementById('serverUrl').value.trim();
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value.trim();
+      const status = document.getElementById('status');
+
+      if (!id || !key || !serverUrl || !username || !password) {
+        status.className = "error";
+        status.innerText = "Veuillez remplir tous les champs.";
+        return;
+      }
+
+      status.className = "";
+      status.innerText = "Vérification en cours...";
+
+      try {
+        const docRef = doc(db, "devices", id);
+        const docSnap = await getDoc(docRef);
+
+        if (!docSnap.exists() || docSnap.data().deviceKey !== key) {
+          status.className = "error";
+          status.innerText = "Device ID ou Device Key incorrect.";
+          return;
+        }
+
+        await setDoc(docRef, {
+          serverUrl: serverUrl,
+          username: username,
+          password: password,
+          updatedAt: Date.now()
+        }, { merge: true });
+
+        status.className = "success";
+        status.innerText = "Playlist envoyée ! Redémarrez ou actualisez Pro Max TV.";
+      } catch (e) {
+        status.className = "error";
+        status.innerText = "Erreur de connexion : " + e.message;
+      }
+    };
+  </script>
+</body>
+</html>
