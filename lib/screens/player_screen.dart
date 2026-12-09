@@ -185,13 +185,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (!kIsWeb) {
       try {
         final dynamic dyn = player.platform;
-        // Réglage optimal pour puces Amlogic (TwinBox 4K / Android TV 12) :
-        // mediacodec-copy évite le slow motion et les blocages sur le FHD 1080i/50fps
-        dyn.setProperty('hwdec', useHw ? 'mediacodec-copy,mediacodec,auto-safe' : 'no');
-        dyn.setProperty('vd-lavc-threads', '4');
-        dyn.setProperty('deinterlace', 'auto');
-        dyn.setProperty('video-sync', 'audio');
-        dyn.setProperty('framedrop', 'decoder+vo');
+        // Décodage matériel direct (zero-copy) fluide pour FHD 1080p/50fps
+        dyn.setProperty('hwdec', useHw ? 'mediacodec,mediacodec-copy,auto-safe' : 'no');
+        dyn.setProperty('vd-lavc-threads', '0');
+        dyn.setProperty('deinterlace', 'no');
+        dyn.setProperty('video-sync', _live ? 'desync' : 'audio');
+        dyn.setProperty('framedrop', 'vo');
         dyn.setProperty('scale', 'bilinear');
 
         // Décodage audio complet (FFmpeg + Passthrough AC3 / EAC3 / DTS / TrueHD)
@@ -204,7 +203,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
         // Tampon réseau renforcé pour les flux FHD à haut débit
         dyn.setProperty('cache', 'yes');
-        dyn.setProperty('demuxer-max-bytes', '32MiB');
+        dyn.setProperty('demuxer-max-bytes', '64MiB');
         dyn.setProperty('demuxer-readahead-secs', '12');
         dyn.setProperty('reconnect', '1');
         dyn.setProperty('reconnect-streamed', '1');
@@ -296,7 +295,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (_live) {
       final ch = _item;
       try {
-        url = await app.api.liveStream(ch, ext: st.get<String>('live_ext', 'm3u8'));
+                url = await app.api.liveStream(ch, ext: st.get<String>('live_ext', 'ts'));
+        
       } catch (e) {
         if (mounted && gen == _gen) setState(() => _error = '$e');
         return;
