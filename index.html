@@ -65,10 +65,10 @@
     <p class="subtitle">Connectez votre liste Xtream Codes à votre téléviseur</p>
 
     <label>Device ID (affiché sur la TV)</label>
-    <input type="text" id="deviceId" placeholder="Ex: A4:B1:C9:88" autocapitalize="characters">
+    <input type="text" id="deviceId" placeholder="Ex: 16:EB:EA:C1" autocapitalize="characters">
 
     <label>Device Key (code à 6 chiffres)</label>
-    <input type="text" id="deviceKey" placeholder="Ex: 482910" inputmode="numeric">
+    <input type="text" id="deviceKey" placeholder="Ex: 671887" inputmode="numeric">
 
     <hr>
 
@@ -87,13 +87,12 @@
 
   <script type="module">
     const base = "https://" + "www.gstatic" + ".com/firebasejs/10.12.2/";
-const { initializeApp } = await import(base + "firebase-app.js");
-const { getFirestore, doc, getDoc, setDoc } = await import(base + "firebase-firestore.js");
-    
+    const { initializeApp } = await import(base + "firebase-app.js");
+    const { getFirestore, doc, getDoc, setDoc } = await import(base + "firebase-firestore.js");
+
     const firebaseConfig = {
       apiKey: "AIzaSyCASqq1RA46cbUAzHWeskQiSpdjCM2dGdQ",
       authDomain: "mytvpromax-pro" + ".firebaseapp" + ".com",
-      
       projectId: "mytvpromax-pro",
       storageBucket: "mytvpromax-pro.firebasestorage.app",
       messagingSenderId: "1072849320950",
@@ -138,7 +137,7 @@ const { getFirestore, doc, getDoc, setDoc } = await import(base + "firebase-fire
         }, { merge: true });
 
         status.className = "success";
-        status.innerText = "Playlist envoyée ! Redémarrez ou actualisez Pro Max TV.";
+        status.innerText = "Playlist envoyée ! Regardez votre téléviseur.";
       } catch (e) {
         status.className = "error";
         status.innerText = "Erreur de connexion : " + e.message;
