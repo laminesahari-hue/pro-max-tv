@@ -125,6 +125,31 @@ class _PlayerScreenState extends State<PlayerScreen> {
   double _rate = 1.0;
 
   String _q = 'auto';
+    String _hwMode = 'hw+';
+  String get _liveFormat => app.store.get<String>('live_ext', 'ts');
+
+  void _setDecoder(String mode) {
+    setState(() => _hwMode = mode);
+    if (kIsWeb) return;
+    try {
+      final dynamic dyn = player.platform;
+      if (mode == 'hw+') {
+        dyn.setProperty('hwdec', 'mediacodec');
+      } else if (mode == 'hw') {
+        dyn.setProperty('hwdec', 'mediacodec-copy');
+      } else {
+        dyn.setProperty('hwdec', 'no');
+      }
+      _openCurrent();
+    } catch (_) {}
+  }
+
+  void _setLiveFormat(String ext) {
+    app.store.set('live_ext', ext);
+    setState(() {});
+    if (_live) _openCurrent();
+  }
+  
   int? _vIdx;
   final _stalls = <DateTime>[];
   DateTime _lastChange = DateTime.now();
@@ -185,15 +210,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (!kIsWeb) {
       try {
         final dynamic dyn = player.platform;
-        // Décodage matériel direct (zero-copy) fluide pour FHD 1080p/50fps
+                // Décodage matériel direct fluide + stabilisation spéciale flux TS FHD
         dyn.setProperty('hwdec', useHw ? 'mediacodec,mediacodec-copy,auto-safe' : 'no');
         dyn.setProperty('vd-lavc-threads', '0');
-        dyn.setProperty('deinterlace', 'no');
-        dyn.setProperty('video-sync', _live ? 'desync' : 'audio');
+        dyn.setProperty('deinterlace', 'auto');
+        dyn.setProperty('video-sync', 'audio');
         dyn.setProperty('framedrop', 'vo');
-        dyn.setProperty('scale', 'bilinear');
+        dyn.setProperty('scale', 'spline36');
 
-        // Décodage audio complet (FFmpeg + Passthrough AC3 / EAC3 / DTS / TrueHD)
+        // Décodage audio complet
         dyn.setProperty('audio-channels', 'auto');
         dyn.setProperty('ad-lavc-downmix', 'yes');
         dyn.setProperty('audio-normalize-downmix', 'yes');
@@ -201,16 +226,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
           dyn.setProperty('audio-spdif', 'ac3,eac3,dts,dts-hd,truehd');
         }
 
-        // Tampon réseau renforcé pour les flux FHD à haut débit
+        // Tampon réseau anti-coupure pour flux TS haute netteté
         dyn.setProperty('cache', 'yes');
-        dyn.setProperty('demuxer-max-bytes', '64MiB');
-        dyn.setProperty('demuxer-readahead-secs', '12');
-        dyn.setProperty('reconnect', '1');
-        dyn.setProperty('reconnect-streamed', '1');
-        dyn.setProperty('reconnect-on-network-error', '1');
-        dyn.setProperty('reconnect-delay-max', '3');
-        dyn.setProperty('network-timeout', '15');
+        dyn.setProperty('cache-pause', 'yes');
+        dyn.setProperty('cache-pause-initial', 'yes');
+        dyn.setProperty('cache-pause-wait', '2');
+        dyn.setProperty('demuxer-max-bytes', '80MiB');
+        dyn.setProperty('demuxer-readahead-secs', '15');
+        dyn.setProperty('network-timeout', '20');
         dyn.setProperty('tls-verify', 'no');
+
       } catch (_) {}
     }
     
@@ -2134,7 +2159,22 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   player.setAudioTrack(a);
                   setState(() {});
                 }),
+                      sectionTitle('Décodeur vidéo'),
+            radioRow('HW+ (Ultra-fluide 4K/FHD)', _hwMode == 'hw+',
+                () => _setDecoder('hw+')),
+            radioRow('HW (Compatibilité TV)', _hwMode == 'hw',
+                () => _setDecoder('hw')),
+            radioRow('SW (Logiciel / Secours)', _hwMode == 'sw',
+                () => _setDecoder('sw')),
 
+            if (_live) ...<Widget>[
+              sectionTitle('Format du flux'),
+              radioRow('TS (Image nette FHD)', _liveFormat == 'ts',
+                  () => _setLiveFormat('ts')),
+              radioRow('M3U8 / HLS (Anti-coupure)', _liveFormat == 'm3u8',
+                  () => _setLiveFormat('m3u8')),
+            ],
+            
             sectionTitle('Qualité'),
             radioRow(
               res.isNotEmpty ? 'Auto (now $res)' : 'Auto',
