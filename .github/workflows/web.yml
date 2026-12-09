@@ -25,6 +25,13 @@ jobs:
         run: |
           mkdir -p public_site
           cp index.html public_site/index.html
+      - name: Déployer les règles Firestore
+        run: |
+          echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' > sa.json
+          echo '{"firestore":{"rules":"firestore.rules"}}' > firebase.json
+          npx firebase-tools deploy --only firestore:rules --project mytvpromax-pro
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: sa.json
       - uses: actions/upload-pages-artifact@v4
         with:
           path: public_site
