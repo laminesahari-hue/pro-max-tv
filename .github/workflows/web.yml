@@ -21,21 +21,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - name: Générer le dossier Web
-        run: flutter create --platforms=web --org com.promaxtv --project-name promax_tv .
-      - name: Titre et support HLS
+      - name: Préparer le portail web
         run: |
-          sed -i 's|<title>[^<]*</title>|<title>Pro Max TV</title>|' web/index.html
-          sed -i 's|</head>|  <script src="assets/packages/media_kit/assets/web/hls1.4.10.js"></script>\n</head>|' web/index.html
-      - run: flutter pub get
-      - run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+          mkdir -p public_site
+          cp index.html public_site/index.html
       - uses: actions/upload-pages-artifact@v4
-
         with:
-          path: build/web
+          path: public_site
       - id: deployment
         uses: actions/deploy-pages@v4
+        
