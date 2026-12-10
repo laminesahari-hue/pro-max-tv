@@ -157,19 +157,32 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
       return;
     }
-
     final old = _controller;
     _controller = null;
     old?.dispose();
 
+    final cleanUrl = streamUrl.trim();
+    final isHls = _live || cleanUrl.toLowerCase().contains('.m3u8');
+
     final dataSource = BetterPlayerDataSource(
       BetterPlayerDataSourceType.network,
-      streamUrl.trim(),
+      cleanUrl,
       liveStream: _live,
+      videoFormat: isHls ? BetterPlayerVideoFormat.hls : null,
+      useAsmsSubtitles: false,
+      useAsmsTracks: false,
+      bufferingConfiguration: const BetterPlayerBufferingConfiguration(
+        minBufferMs: 5000,
+        maxBufferMs: 15000,
+        bufferForPlaybackMs: 1500,
+        bufferForPlaybackAfterRebufferMs: 2500,
+      ),
       headers: const {
         'User-Agent': 'VLC/3.0.18 LibVLC/3.0.18',
+        'Connection': 'keep-alive',
       },
     );
+    
 
     final ctrl = BetterPlayerController(
       BetterPlayerConfiguration(
