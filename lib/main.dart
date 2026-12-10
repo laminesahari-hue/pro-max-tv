@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:media_kit/media_kit.dart';
 import 'core/profile.dart';
 import 'core/scope.dart';
 import 'core/store.dart';
@@ -15,7 +14,6 @@ import 'services/source.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  MediaKit.ensureInitialized();
   FocusManager.instance.highlightStrategy =
       FocusHighlightStrategy.alwaysTraditional;
   final store = await Store.open();
