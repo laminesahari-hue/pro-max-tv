@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:android_intent_plus/android_intent.dart';
+import 'package:better_player_plus/better_player_plus.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:video_player/video_player.dart';
 import '../core/models.dart';
 import '../core/scope.dart';
 import '../data/catalog_repository.dart';
@@ -49,7 +49,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   late AppScope app;
   bool _inited = false;
-  VideoPlayerController? _controller;
+  BetterPlayerController? _controller;
 
   final _focus = FocusNode();
   Timer? _hide, _save, _retryTimer, _zapDebounce;
@@ -160,45 +160,46 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
     final old = _controller;
     _controller = null;
-    await old?.dispose();
+    old?.dispose();
 
-        final ctrl = VideoPlayerController.networkUrl(
-      Uri.parse(streamUrl.trim()),
-      formatHint: _live ? VideoFormat.hls : null,
-      httpHeaders: const {
+    final dataSource = BetterPlayerDataSource(
+      BetterPlayerDataSourceType.network,
+      streamUrl.trim(),
+      liveStream: _live,
+      headers: const {
         'User-Agent': 'VLC/3.0.18 LibVLC/3.0.18',
       },
     );
-    
 
-    ctrl.addListener(() {
-      if (!mounted || gen != _gen) return;
-      final val = ctrl.value;
-      if (val.hasError && _error == null) {
-        _handlePlayerError(val.errorDescription ?? 'Erreur de lecture');
-      } else if (_buffering != val.isBuffering) {
-        setState(() => _buffering = val.isBuffering);
-      }
-    });
+    final ctrl = BetterPlayerController(
+      BetterPlayerConfiguration(
+        autoPlay: true,
+        startAt: start,
+        fit: _fits[_fit],
+        controlsConfiguration: const BetterPlayerControlsConfiguration(
+          showControls: false,
+        ),
+        eventListener: (event) {
+          if (!mounted || gen != _gen) return;
+          if (event.betterPlayerEventType == BetterPlayerEventType.exception &&
+              _error == null) {
+            _handlePlayerError('Erreur de lecture du flux');
+          } else if (event.betterPlayerEventType ==
+              BetterPlayerEventType.bufferingStart) {
+            setState(() => _buffering = true);
+          } else if (event.betterPlayerEventType ==
+                  BetterPlayerEventType.bufferingEnd ||
+              event.betterPlayerEventType == BetterPlayerEventType.play) {
+            _retries = 0;
+            setState(() => _buffering = false);
+          }
+        },
+      ),
+      betterPlayerDataSource: dataSource,
+    );
 
-    try {
-      await ctrl.initialize();
-      if (!mounted || gen != _gen) {
-        await ctrl.dispose();
-        return;
-      }
-      if (start != null) await ctrl.seekTo(start);
-      await ctrl.play();
-      _retries = 0;
-      setState(() {
-        _controller = ctrl;
-        _buffering = false;
-      });
-      _bumpControls();
-    } catch (e) {
-      await ctrl.dispose();
-      if (mounted && gen == _gen) _handlePlayerError('$e');
-    }
+    setState(() => _controller = ctrl);
+    _bumpControls();
   }
 
   void _handlePlayerError(String msg) {
@@ -224,9 +225,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _saveProgress() {
-    if (_live || _controller == null || !_controller!.value.isInitialized) return;
-    final pos = _controller!.value.position.inMilliseconds;
-    final dur = _controller!.value.duration.inMilliseconds;
+    if (_live || _controller == null) return;
+    final vp = _controller!.videoPlayerController;
+    if (vp == null || !vp.value.isInitialized) return;
+    final pos = vp.value.position.inMilliseconds;
+    final dur = vp.value.duration?.inMilliseconds ?? 0;
     if (dur > 0 && pos > 0) {
       app.store.saveHistory(_item, widget.url!, widget.title, pos, dur);
     }
@@ -235,9 +238,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Future<void> _openExternalPlayer([String? forcedUrl]) async {
     if (kIsWeb || !Platform.isAndroid) return;
     final url = forcedUrl ??
-        (_live
-            ? await app.api.liveStream(_item, ext: 'm3u8')
-            : widget.url);
+        (_live ? await app.api.liveStream(_item, ext: 'm3u8') : widget.url);
     if (url == null || url.isEmpty) return;
     await _controller?.pause();
     await AndroidIntent(
@@ -264,8 +265,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (mounted && !_chanList) setState(() => _show = false);
     });
   }
-
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final k = event.logicalKey;
 
@@ -307,10 +307,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
         if (!_show) {
           setState(() => _show = true);
           _bumpControls();
-        } else if (_controller != null && _controller!.value.isInitialized) {
-          _controller!.value.isPlaying
-              ? _controller!.pause()
-              : _controller!.play();
+        } else if (_controller != null) {
+          final playing = _controller!.isPlaying() ?? false;
+          playing ? _controller!.pause() : _controller!.play();
           setState(() {});
           _bumpControls();
         }
@@ -337,7 +336,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   Widget build(BuildContext context) {
     final ctrl = _controller;
-    final ready = ctrl != null && ctrl.value.isInitialized;
 
     return Focus(
       focusNode: _focus,
@@ -353,25 +351,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
               } else {
                 _show = !_show;
                 if (_show) _bumpControls();
-                              }
+              }
             });
           },
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (ready)
-                FittedBox(
-                  fit: _fits[_fit],
-                  child: SizedBox(
-                    width: ctrl.value.size.width > 0
-                        ? ctrl.value.size.width
-                        : 1280,
-                    height: ctrl.value.size.height > 0
-                        ? ctrl.value.size.height
-                        : 720,
-                    child: VideoPlayer(ctrl),
-                  ),
-                ),
+              if (ctrl != null) BetterPlayer(controller: ctrl),
               if (_buffering && _error == null)
                 const Center(
                   child: CircularProgressIndicator(color: _kNeon),
@@ -396,7 +382,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     ],
                   ),
                 ),
-              if (_show && !_chanList) _buildOverlay(ready),
+              if (_show && !_chanList) _buildOverlay(ctrl != null),
               if (_chanList && _live) _buildChannelDrawer(),
             ],
           ),
@@ -404,9 +390,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
       ),
     );
   }
-
+  
   Widget _buildOverlay(bool ready) {
     final ctrl = _controller;
+    final vp = ctrl?.videoPlayerController;
+    final isPlaying = ctrl?.isPlaying() ?? false;
+
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -465,6 +454,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 onPressed: () {
                   setState(() => _fit = (_fit + 1) % _fits.length);
                   app.store.set('fit', _fit);
+                  ctrl?.setOverriddenFit(_fits[_fit]);
                   _bumpControls();
                 },
                 child: Text(
@@ -480,42 +470,42 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 IconButton(
                   iconSize: 36,
                   icon: Icon(
-                    ctrl!.value.isPlaying ? Icons.pause : Icons.play_arrow,
+                    isPlaying ? Icons.pause : Icons.play_arrow,
                     color: Colors.white,
                   ),
                   onPressed: () {
-                    ctrl.value.isPlaying ? ctrl.pause() : ctrl.play();
+                    isPlaying ? ctrl?.pause() : ctrl?.play();
                     setState(() {});
                     _bumpControls();
                   },
                 ),
-                if (!_live) ...[
+                if (!_live && vp != null && vp.value.isInitialized) ...[
                   Text(
-                    _fmt(ctrl.value.position),
+                    _fmt(vp.value.position),
                     style: const TextStyle(color: Colors.white),
                   ),
                   Expanded(
                     child: Slider(
                       activeColor: _kNeon,
-                      value: ctrl.value.position.inMilliseconds
+                      value: vp.value.position.inMilliseconds
                           .toDouble()
                           .clamp(
                             0,
-                            ctrl.value.duration.inMilliseconds
+                            (vp.value.duration?.inMilliseconds ?? 1)
                                 .toDouble()
                                 .clamp(1, double.infinity),
                           ),
-                      max: ctrl.value.duration.inMilliseconds
+                      max: (vp.value.duration?.inMilliseconds ?? 1)
                           .toDouble()
                           .clamp(1, double.infinity),
                       onChanged: (v) {
-                        ctrl.seekTo(Duration(milliseconds: v.round()));
+                        ctrl?.seekTo(Duration(milliseconds: v.round()));
                         _bumpControls();
                       },
                     ),
                   ),
                   Text(
-                    _fmt(ctrl.value.duration),
+                    _fmt(vp.value.duration ?? Duration.zero),
                     style: const TextStyle(color: Colors.white),
                   ),
                 ],
@@ -561,14 +551,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 ),
               ),
             Expanded(
-                            child: ListView.builder(
+              child: ListView.builder(
                 itemCount: filtered.length,
                 itemBuilder: (_, i) {
                   final ch = filtered[i];
                   final realIdx = _allChannels.indexOf(ch);
                   final active = realIdx == _idx;
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     child: InkWell(
                       autofocus: active,
                       borderRadius: BorderRadius.circular(8),
