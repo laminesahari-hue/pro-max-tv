@@ -57,11 +57,7 @@ jobs:
           sed -i 's|android:label="[^"]*"|android:label="myTV max PRO"|' $M
           sed -i 's|@drawable/launch_background|@color/ic_launcher_background|g' android/app/src/main/res/values/styles.xml
           sed -i 's|@drawable/launch_background|@color/ic_launcher_background|g' android/app/src/main/res/values-night/styles.xml || true
-      - run: flutter pub get
-      - name: Build APK universel sans R8 shrink
-        run: flutter build apk --release --no-shrink
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tvmax-pro-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
-          
+       - run: flutter pub get
+       - name: Ajouter règles ProGuard anti-crash WorkManager et BetterPlayer
+        run: printf '%s\n' '-keep class androidx.work.** { *; }' '-keep class * extends androidx.work.Worker' '-keep class * extends androidx.work.ListenableWorker' '-keep class * extends androidx.room.RoomDatabase' '-keep @androidx.room.Entity class *' '-dontwarn androidx.work.**' '-keep class com.google.android.exoplayer2.** { *; }' '-keep class androidx.media3.** { *; }' '-keep class com.jhomlala.better_player.** { *; }' > android/app/proguard-rules.pro && sed -i 's|release {|release {\n            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"|' android/app/build.gradle* && sed -i 's|getByName("release") {|getByName("release") {\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")|' android/app/build.gradle*
+        
