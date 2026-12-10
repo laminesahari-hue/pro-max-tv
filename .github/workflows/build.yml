@@ -46,8 +46,9 @@ jobs:
           sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>\n    <uses-feature android:name="android.software.leanback" android:required="false"/>\n    <application android:usesCleartextTraffic="true" android:banner="@drawable/banner"|' $M
           sed -i 's|<category android:name="android.intent.category.LAUNCHER"/>|&\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>|' $M
           sed -i 's|</application>|    <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>\n    </application>|' $M
-          sed -i 's|@drawable/launch_background|#0A1633|g' android/app/src/main/res/values/styles.xml
-          sed -i 's|@drawable/launch_background|#0A1633|g' android/app/src/main/res/values-night/styles.xml || true
+          sed -i 's|@drawable/launch_background|@color/ic_launcher_background|g' android/app/src/main/res/values/styles.xml
+          sed -i 's|@drawable/launch_background|@color/ic_launcher_background|g' android/app/src/main/res/values-night/styles.xml || true
+          
       - run: flutter pub get
       - name: Build APK léger (un fichier par architecture)
         run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
