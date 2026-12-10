@@ -128,7 +128,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       try {
         streamUrl = await app.api.liveStream(
           ch,
-          ext: st.get<String>('live_ext', 'm3u8'),
+          ext: st.get<String>('live_ext', 'ts'),
         );
       } catch (e) {
         if (mounted && gen == _gen) setState(() => _error = '$e');
@@ -165,7 +165,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final ctrl = VideoPlayerController.networkUrl(
       Uri.parse(streamUrl),
       httpHeaders: const {
-        'User-Agent': 'IPTVSmartersPro',
+        'User-Agent': 'VLC/3.0.18 LibVLC/3.0.18',
+        
         'Connection': 'keep-alive',
       },
     );
