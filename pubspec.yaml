@@ -11,7 +11,8 @@ dependencies:
     sdk: flutter
   http: ^1.2.0
   video_player: ^2.9.2
-  fvp: ^0.28.0
+   fvp: ^0.35.0
+    
       
   
   
