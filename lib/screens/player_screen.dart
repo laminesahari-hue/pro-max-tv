@@ -560,38 +560,77 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 ),
               ),
             Expanded(
-              child: ListView.builder(
+                            child: ListView.builder(
                 itemCount: filtered.length,
                 itemBuilder: (_, i) {
                   final ch = filtered[i];
                   final realIdx = _allChannels.indexOf(ch);
                   final active = realIdx == _idx;
-                                    return ListTile(
-                    autofocus: active,
-                    selected: active,
-                    selectedTileColor: _kNeon.withOpacity(0.25),
-                    leading: ch.image.isNotEmpty
-                        ? CachedNetworkImage(
-                            imageUrl: ch.image,
-                            width: 36,
-                            height: 36,
-                            errorWidget: (_, __, ___) =>
-                                const Icon(Icons.tv, color: Colors.white54),
-                          )
-                        : const Icon(Icons.tv, color: Colors.white54),
-                    title: Text(
-                      ch.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    child: InkWell(
+                      autofocus: active,
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () {
+                        setState(() {
+                          _idx = realIdx;
+                          _chanList = false;
+                        });
+                        _openCurrent();
+                      },
+                      child: Builder(
+                        builder: (ctx) {
+                          final focused = Focus.of(ctx).hasFocus;
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: focused
+                                  ? _kNeon
+                                  : (active
+                                      ? _kNeon.withOpacity(0.25)
+                                      : Colors.white.withOpacity(0.05)),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: focused
+                                    ? Colors.white
+                                    : (active ? _kNeon : Colors.transparent),
+                                width: 2,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                ch.image.isNotEmpty
+                                    ? CachedNetworkImage(
+                                        imageUrl: ch.image,
+                                        width: 34,
+                                        height: 34,
+                                        errorWidget: (_, __, ___) => const Icon(
+                                            Icons.tv,
+                                            color: Colors.white),
+                                      )
+                                    : const Icon(Icons.tv, color: Colors.white),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    ch.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                      fontWeight: (focused || active)
+                                          ? FontWeight.bold
+                                          : FontWeight.normal,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                    onTap: () {
-                      setState(() {
-                        _idx = realIdx;
-                        _chanList = false;
-                      });
-                      _openCurrent();
-                    },
                   );
                 },
               ),
