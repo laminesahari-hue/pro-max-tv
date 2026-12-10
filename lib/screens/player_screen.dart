@@ -227,7 +227,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _saveProgress() {
     if (_live || _controller == null) return;
     final vp = _controller!.videoPlayerController;
-    if (vp == null || !vp.value.isInitialized) return;
+    if (vp == null || !vp.value.initialized) return;
+    
     final pos = vp.value.position.inMilliseconds;
     final dur = vp.value.duration?.inMilliseconds ?? 0;
     if (dur > 0 && pos > 0) {
@@ -479,7 +480,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     _bumpControls();
                   },
                 ),
-                if (!_live && vp != null && vp.value.isInitialized) ...[
+                if (!_live && vp != null && vp.value.initialized) ...[
+                                  
                   Text(
                     _fmt(vp.value.position),
                     style: const TextStyle(color: Colors.white),
