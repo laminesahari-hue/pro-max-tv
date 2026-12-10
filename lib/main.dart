@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:fvp/fvp.dart' as fvp;
+
 import 'core/profile.dart';
 import 'core/scope.dart';
 import 'core/store.dart';
@@ -14,6 +16,8 @@ import 'services/source.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+    fvp.registerWith();
+  
   FocusManager.instance.highlightStrategy =
       FocusHighlightStrategy.alwaysTraditional;
   final store = await Store.open();
