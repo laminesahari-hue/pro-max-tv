@@ -2,43 +2,21 @@ import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:android_intent_plus/android_intent.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
+import 'package:video_player/video_player.dart';
 import '../core/models.dart';
 import '../core/scope.dart';
 import '../data/catalog_repository.dart';
 
 const _kNeon = Color(0xFFE50914);
 
-
 String _fmt(Duration d) {
   String t(int n) => n.toString().padLeft(2, '0');
   return d.inHours > 0
       ? '${d.inHours}:${t(d.inMinutes % 60)}:${t(d.inSeconds % 60)}'
       : '${t(d.inMinutes)}:${t(d.inSeconds % 60)}';
-}
-
-String _hm(DateTime d) =>
-    '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-
-String _trackName(String id, String? title, String? lang) {
-  if (id == 'auto') return 'Auto';
-  if (id == 'no') return 'Désactivé';
-  final n = <String>[
-    if (title != null && title.isNotEmpty) title,
-    if (lang != null && lang.isNotEmpty) lang,
-  ].join(' · ');
-  return n.isEmpty ? 'Piste $id' : n;
-}
-
-String _vLabel(VideoTrack t) {
-  if ((t.h ?? 0) > 0) return '${t.h}p';
-  if (t.bitrate != null) return '${(t.bitrate! / 1000).round()} kbps';
-  return 'Piste ${t.id}';
 }
 
 class PlayerScreen extends StatefulWidget {
@@ -66,112 +44,33 @@ class PlayerScreen extends StatefulWidget {
 }
 
 class _PlayerScreenState extends State<PlayerScreen> {
-  static final _fits = List<BoxFit>.of(<BoxFit>[
-    BoxFit.contain,
-    BoxFit.cover,
-    BoxFit.fill,
-  ]);
-  static const _fitNames = <String>[
-    'Ajuster',
-    'Zoom (plein écran)',
-    'Étirer',
-  ];
-  static const _panelW = 310.0;
+  static const _fits = [BoxFit.contain, BoxFit.cover, BoxFit.fill];
+  static const _fitNames = ['Ajuster', 'Zoom', 'Étirer'];
 
   late AppScope app;
   bool _inited = false;
-  late final Player player;
-  late final VideoController controller;
+  VideoPlayerController? _controller;
 
-  final _subs = <StreamSubscription>[];
   final _focus = FocusNode();
-  final _playFocus = FocusNode();
-  final _foldersFocus = FocusNode();
-  final _channelsFocus = FocusNode();
-  final _panelFocus = FocusNode();
-  
-  Timer? _hide, _save, _info, _abr, _digitTimer, _zapDebounce;
-    Timer? _watchdog, _retryTimer;
-  Duration _lastPos = Duration.zero;
-  int _stuckTicks = 0;
-  
-  Timer? _longTimer;
-  LogicalKeyboardKey? _downKey;
-  bool _longHandled = false;
-  
+  Timer? _hide, _save, _retryTimer, _zapDebounce;
+
   late List<Item> _allChannels;
-  List<Cat> _cats = <Cat>[];
+  List<Cat> _cats = [];
   String _selectedCat = 'all';
-  final Map<int, Programme> _epgNowProg = <int, Programme>{};
-  final Map<int, String> _epgNowTitles = <int, String>{};
-  final Set<int> _epgLoading = <int>{};
+  List<Programme> _progs = [];
 
   late int _idx;
   late int _fit;
-  int? _prevIdx;
   int _gen = 0;
-  bool _show = false, _showInfo = false, _buffering = true;
-      bool _chanList = false;
-    bool _focusFolders = false;
-  
-  bool _panel = false;
-
-  bool _started = false;
-
+  bool _show = true;
+  bool _chanList = false;
+  bool _buffering = true;
   String? _error;
-  List<Programme> _progs = <Programme>[];
   int _retries = 0;
-  String _digits = '';
-  double _rate = 1.0;
-
-  String _q = 'auto';
-    String _hwMode = 'hw+';
-  String get _liveFormat => app.store.get<String>('live_ext', 'ts');
-
-  void _setDecoder(String mode) {
-    setState(() => _hwMode = mode);
-    if (kIsWeb) return;
-    try {
-      final dynamic dyn = player.platform;
-      if (mode == 'hw+') {
-        dyn.setProperty('hwdec', 'mediacodec');
-      } else if (mode == 'hw') {
-        dyn.setProperty('hwdec', 'mediacodec-copy');
-      } else {
-        dyn.setProperty('hwdec', 'no');
-      }
-      _openCurrent();
-    } catch (_) {}
-  }
-
-  void _setLiveFormat(String ext) {
-    app.store.set('live_ext', ext);
-    setState(() {});
-    if (_live) _openCurrent();
-  }
-  
-  int? _vIdx;
-  final _stalls = <DateTime>[];
-  DateTime _lastChange = DateTime.now();
 
   bool get _live => widget.channels != null;
-  Item get _item => _live ? _allChannels.elementAt(_idx) : widget.item!;
+  Item get _item => _live ? _allChannels[_idx] : widget.item!;
   String get _title => _live ? _item.name : widget.title;
-  int get _step => app.store.get<int>('seek_step', 10);
-  int get _overlaySecs => app.store.get<int>('overlay_secs', 6);
-
-  List<VideoTrack> get _variants {
-    final l = player.state.tracks.video
-        .where((t) => t.id != 'auto' && t.id != 'no')
-        .toList()
-      ..sort((a, b) => (a.h ?? 0).compareTo(b.h ?? 0));
-    return l;
-  }
-
-  String get _activeResLabel {
-    final h = player.state.track.video.h ?? player.state.height ?? 0;
-    return h > 0 ? '${h}p' : '';
-  }
 
   @override
   void didChangeDependencies() {
@@ -180,105 +79,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _inited = true;
 
     app = AppScope.of(context);
-    final st = app.store;
-    _allChannels = _live ? List<Item>.of(widget.channels!) : <Item>[];
+    _allChannels = _live ? List<Item>.of(widget.channels!) : [];
     _idx = widget.index;
-    _fit = st.get<int>('fit', 0).clamp(0, 2);
+    _fit = app.store.get<int>('fit', 0).clamp(0, 2);
 
-    SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
+    SystemChrome.setPreferredOrientations([
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
-    final sizes = _live ? <int>[4, 8, 16] : <int>[16, 32, 48];
-    final bufIdx = st.get<int>('buffer', 1).clamp(0, 2);
-    final useHw = st.get<bool>('hwdec', true);
-
-
-    player = Player(
-      configuration: PlayerConfiguration(
-        bufferSize: sizes.elementAt(bufIdx) * 1024 * 1024,
-      ),
-    );
-            controller = VideoController(
-      player,
-      configuration: VideoControllerConfiguration(
-        enableHardwareAcceleration: useHw,
-      ),
-    );
-    if (!kIsWeb) {
-      try {
-        final dynamic dyn = player.platform;
-                // Décodage matériel direct fluide + stabilisation spéciale flux TS FHD
-        dyn.setProperty('hwdec', useHw ? 'mediacodec,mediacodec-copy,auto-safe' : 'no');
-        dyn.setProperty('vd-lavc-threads', '0');
-        dyn.setProperty('deinterlace', 'auto');
-        dyn.setProperty('video-sync', 'audio');
-        dyn.setProperty('framedrop', 'vo');
-        dyn.setProperty('scale', 'spline36');
-
-        // Décodage audio complet
-        dyn.setProperty('audio-channels', 'auto');
-        dyn.setProperty('ad-lavc-downmix', 'yes');
-        dyn.setProperty('audio-normalize-downmix', 'yes');
-        if (st.get<bool>('audio_passthrough', false)) {
-          dyn.setProperty('audio-spdif', 'ac3,eac3,dts,dts-hd,truehd');
-        }
-
-        // Tampon réseau anti-coupure pour flux TS haute netteté
-        dyn.setProperty('cache', 'yes');
-        dyn.setProperty('cache-pause', 'yes');
-        dyn.setProperty('cache-pause-initial', 'yes');
-        dyn.setProperty('cache-pause-wait', '2');
-        dyn.setProperty('demuxer-max-bytes', '80MiB');
-        dyn.setProperty('demuxer-readahead-secs', '15');
-        dyn.setProperty('network-timeout', '20');
-        dyn.setProperty('tls-verify', 'no');
-
-      } catch (_) {}
-    }
-    
-    
-    
-    
-    
-
-    _subs.addAll(<StreamSubscription>[
-      player.stream.error.listen(_onError),
-            player.stream.completed.listen((isCompleted) {
-        if (isCompleted && _live && mounted && app.store.get<bool>('auto_reconnect', true)) {
-          _scheduleReconnect('Flux interrompu, reconnexion...');
-        }
-      }),
-      
-      player.stream.buffering.listen((b) {
-        if (b && _started) _stalls.add(DateTime.now());
-        if (mounted) setState(() => _buffering = b);
-      }),
-      player.stream.playing.listen((p) {
-        if (p) {
-          _retries = 0;
-          _started = true;
-        }
-      }),
-      player.stream.tracks.listen((_) {
-        if (mounted && _panel) setState(() {});
-      }),
-      player.stream.track.listen((_) {
-            
-        
-        if (mounted && _panel) setState(() {});
-      }),
-    ]);
-
     _save = Timer.periodic(const Duration(seconds: 10), (_) => _saveProgress());
-    _abr = Timer.periodic(const Duration(seconds: 15), (_) => _abrTick());
-    _watchdog = Timer.periodic(const Duration(seconds: 4), (_) => _watchdogTick());
-
     if (_live) _loadFolders();
     _openCurrent();
-    HardwareKeyboard.instance.addHandler(_onRawKey);
   }
 
   Future<void> _loadFolders() async {
@@ -288,7 +101,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (!mounted) return;
       final cur = _item;
       setState(() {
-        _cats = <Cat>[const Cat('all', 'Toutes les chaînes'), ...c];
+        _cats = [const Cat('all', 'Toutes les chaînes'), ...c];
         if (all.isNotEmpty) {
           _allChannels = all;
           final found = all.indexWhere((x) => x.id == cur.id);
@@ -302,39 +115,36 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Future<void> _openCurrent() async {
     final st = app.store;
     final gen = ++_gen;
-    String url;
+    String streamUrl;
     Duration? start;
-    _q = 'auto';
-    _vIdx = null;
-    _started = false;
-    _stalls.clear();
-    _lastChange = DateTime.now();
 
-    if (mounted) {
-      setState(() {
-        _error = null;
-        _buffering = true;
-      });
-    }
+    setState(() {
+      _error = null;
+      _buffering = true;
+    });
 
     if (_live) {
       final ch = _item;
       try {
-                url = await app.api.liveStream(ch, ext: st.get<String>('live_ext', 'ts'));
-        
+        streamUrl = await app.api.liveStream(
+          ch,
+          ext: st.get<String>('live_ext', 'm3u8'),
+        );
       } catch (e) {
         if (mounted && gen == _gen) setState(() => _error = '$e');
         return;
       }
       if (!mounted || gen != _gen) return;
-
-      unawaited(st.saveHistory(ch, url, ch.name, 0, 0));
+      unawaited(st.saveHistory(ch, streamUrl, ch.name, 0, 0));
       unawaited(_loadEpg(ch));
     } else {
-      url = widget.url!;
+      streamUrl = widget.url!;
       if (st.get<bool>('resume', true)) {
         final e = st.entryFor(_item);
-        if (e != null && e.url == url && e.pos > 15000 && e.dur - e.pos > 30000) {
+        if (e != null &&
+            e.url == streamUrl &&
+            e.pos > 15000 &&
+            e.dur - e.pos > 30000) {
           start = Duration(milliseconds: e.pos);
         }
       }
@@ -343,1866 +153,452 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (!mounted || gen != _gen) return;
 
     if (st.get<String>('default_player', 'internal') == 'external') {
-      await _openExternalPlayer(url);
+      await _openExternalPlayer(streamUrl);
       if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
       return;
     }
 
-    await player.open(
-      Media(
-        url,
-        start: start,
-        httpHeaders: const <String, String>{
-          'User-Agent': 'VLC/3.0.18 LibVLC/3.0.18',
-          'Connection': 'keep-alive',
-        },
-      ),
-      play: true,
-    );
-  }
-  void _watchdogTick() {
-    if (!mounted || !_live || _error != null) return;
-    if (!app.store.get<bool>('auto_reconnect', true)) return;
-    if (_retryTimer?.isActive ?? false) return;
+    final old = _controller;
+    _controller = null;
+    await old?.dispose();
 
-    final pos = player.state.position;
-    if (_buffering || (_started && pos == _lastPos && player.state.playing)) {
-      _stuckTicks++;
-      if (_stuckTicks >= 3) {
-        _stuckTicks = 0;
-        _scheduleReconnect('Signal figé, reconnexion...');
+    final ctrl = VideoPlayerController.networkUrl(
+      Uri.parse(streamUrl),
+      httpHeaders: const {
+        'User-Agent': 'IPTVSmartersPro',
+        'Connection': 'keep-alive',
+      },
+    );
+
+    ctrl.addListener(() {
+      if (!mounted || gen != _gen) return;
+      final val = ctrl.value;
+      if (val.hasError && _error == null) {
+        _handlePlayerError(val.errorDescription ?? 'Erreur de lecture');
+      } else if (_buffering != val.isBuffering) {
+        setState(() => _buffering = val.isBuffering);
       }
-    } else {
-      _stuckTicks = 0;
-      _lastPos = pos;
+    });
+
+    try {
+      await ctrl.initialize();
+      if (!mounted || gen != _gen) {
+        await ctrl.dispose();
+        return;
+      }
+      if (start != null) await ctrl.seekTo(start);
+      await ctrl.play();
+      _retries = 0;
+      setState(() {
+        _controller = ctrl;
+        _buffering = false;
+      });
+      _bumpControls();
+    } catch (e) {
+      await ctrl.dispose();
+      if (mounted && gen == _gen) _handlePlayerError('$e');
     }
   }
 
-  void _scheduleReconnect(String reason) {
-    if (!mounted) return;
-    if (_retryTimer?.isActive ?? false) return;
-
-    if (_retries < 10) {
+  void _handlePlayerError(String msg) {
+    if (_live && _retries < 5 && app.store.get<bool>('auto_reconnect', true)) {
       _retries++;
-      setState(() {
-        _buffering = true;
-      });
+      _retryTimer?.cancel();
       _retryTimer = Timer(const Duration(seconds: 3), () {
         if (mounted) _openCurrent();
       });
     } else {
-      setState(() => _error = reason);
-    }
-  }
-
-  void _onError(String e) {
-    if (!mounted) return;
-    if (_live && app.store.get<bool>('auto_reconnect', true)) {
-      _scheduleReconnect(e);
-    } else if (_retries < 3) {
-      _retries++;
-      _retryTimer?.cancel();
-      _retryTimer = Timer(const Duration(seconds: 2), () {
-        if (mounted) _openCurrent();
+      setState(() {
+        _buffering = false;
+        _error = msg;
       });
-    } else {
-      setState(() => _error = e);
     }
   }
-  
 
   Future<void> _loadEpg(Item ch) async {
     try {
-      final l = await app.epg.forChannel(ch, limit: 4);
-      if (!mounted) return;
-      if (l.isNotEmpty) {
-        _epgNowTitles[ch.id] = l.first.title;
-        _epgNowProg[ch.id] = l.first;
-        
-      }
-      if (ch.id == _item.id) {
-        setState(() => _progs = l);
-      }
+      final l = await app.epg.forChannel(ch, limit: 2);
+      if (mounted && ch.id == _item.id) setState(() => _progs = l);
     } catch (_) {}
   }
 
-  void _ensureRowEpg(Item ch) {
-    if (_epgNowTitles.containsKey(ch.id) || _epgLoading.contains(ch.id)) return;
-    _epgLoading.add(ch.id);
-    app.epg.forChannel(ch, limit: 1).then((l) {
-      _epgLoading.remove(ch.id);
-      if (!mounted) return;
-      setState(() {
-        _epgNowTitles[ch.id] = l.isNotEmpty ? l.first.title : '';
-        if (l.isNotEmpty) _epgNowProg[ch.id] = l.first;
-        
-      });
-    }).catchError((_) {
-      _epgLoading.remove(ch.id);
-    });
-  }
-
   void _saveProgress() {
-    if (_live) return;
-    final pos = player.state.position.inMilliseconds;
-    final dur = player.state.duration.inMilliseconds;
+    if (_live || _controller == null || !_controller!.value.isInitialized) return;
+    final pos = _controller!.value.position.inMilliseconds;
+    final dur = _controller!.value.duration.inMilliseconds;
     if (dur > 0 && pos > 0) {
       app.store.saveHistory(_item, widget.url!, widget.title, pos, dur);
     }
   }
 
-    void _abrTick() {
-    if (!mounted || _q != 'auto' || !app.store.get<bool>('abr', true)) return;
-    final v = _variants;
-    if (v.length < 2) return;
-    final now = DateTime.now();
-    _stalls.removeWhere((t) => now.difference(t).inSeconds > 60);
-    final cur = _vIdx ?? v.length - 1;
-    if (_stalls.length >= 2 && cur > 0) {
-      _vIdx = cur - 1;
-      player.setVideoTrack(v.elementAt(_vIdx!));
-      _stalls.clear();
-      _lastChange = now;
-      if (mounted) setState(() {});
-    } else if (_vIdx != null &&
-        _stalls.isEmpty &&
-        now.difference(_lastChange).inSeconds > 90) {
-      if (_vIdx! + 1 >= v.length - 1) {
-        _vIdx = null;
-        player.setVideoTrack(VideoTrack.auto());
-      } else {
-        _vIdx = _vIdx! + 1;
-        player.setVideoTrack(v.elementAt(_vIdx!));
-      }
-      _lastChange = now;
-      if (mounted) setState(() {});
-    }
-  }
-
-  void _setQuality(String id) {
-    _q = id;
-    _stalls.clear();
-    _lastChange = DateTime.now();
-    if (id == 'auto') {
-      _vIdx = null;
-      player.setVideoTrack(VideoTrack.auto());
-    } else {
-      final v = _variants;
-      final i = v.indexWhere((x) => x.id == id);
-      if (i >= 0) {
-        _vIdx = i;
-        player.setVideoTrack(v.elementAt(i));
-      }
-    }
-    setState(() {});
-  }
-
   Future<void> _openExternalPlayer([String? forcedUrl]) async {
     if (kIsWeb || !Platform.isAndroid) return;
-
-    final currentUrl = forcedUrl ??
-        (player.state.playlist.medias.isNotEmpty
-            ? player.state.playlist.medias.first.uri
-            : (_live
-                ? await app.api.liveStream(
-                    _item,
-                    ext: app.store.get<String>('live_ext', 'm3u8'),
-                  )
-                : widget.url));
-
-    if (currentUrl == null || currentUrl.isEmpty) return;
-
-    await player.pause();
-    final intent = AndroidIntent(
+    final url = forcedUrl ??
+        (_live
+            ? await app.api.liveStream(_item, ext: 'm3u8')
+            : widget.url);
+    if (url == null || url.isEmpty) return;
+    await _controller?.pause();
+    await AndroidIntent(
       action: 'action_view',
-      data: currentUrl,
+      data: url,
       type: 'video/*',
-    );
-    await intent.launch();
+    ).launch();
   }
 
   void _zap(int delta) {
     if (!_live || _allChannels.isEmpty) return;
-    _prevIdx = _idx;
     setState(() {
-      _idx = (_idx + delta) % _allChannels.length;
-      if (_idx < 0) _idx += _allChannels.length;
-      _digits = '';
+      _idx = (_idx + delta + _allChannels.length) % _allChannels.length;
+      _show = true;
     });
-    _showBanner();
+    _bumpControls();
     _zapDebounce?.cancel();
-    _zapDebounce = Timer(const Duration(milliseconds: 280), _openCurrent);
-  }
-
-  void _jumpToIndex(int newIdx) {
-    if (!_live || newIdx < 0 || newIdx >= _allChannels.length) return;
-    if (newIdx == _idx) return;
-    _prevIdx = _idx;
-    setState(() {
-      _idx = newIdx;
-      _chanList = false;
-      _digits = '';
-    });
-    _showBanner();
-    _openCurrent();
-  }
-
-  void _shiftCategory(int delta) {
-    if (_cats.isEmpty) return;
-    final i = _cats.indexWhere((c) => c.id == _selectedCat);
-    final next = ((i < 0 ? 0 : i) + delta + _cats.length) % _cats.length;
-    setState(() => _selectedCat = _cats[next].id);
-  }
-
-  void _onDigit(String d) {
-    if (!_live) return;
-    setState(() {
-      if (_digits.length >= 4) _digits = '';
-      _digits += d;
-    });
-    _digitTimer?.cancel();
-    _digitTimer = Timer(const Duration(milliseconds: 1400), () {
-      final num = int.tryParse(_digits);
-      if (mounted) setState(() => _digits = '');
-      if (num != null && num >= 1 && num <= _allChannels.length) {
-        _jumpToIndex(num - 1);
-      }
-    });
-  }
-
-  void _showBanner() {
-    setState(() {
-  _showInfo = true;
-  _show = false;
-});
-    
-    _info?.cancel();
-    _info = Timer(const Duration(seconds: 4), () {
-      if (mounted) setState(() => _showInfo = false);
-    });
-  }
-
-  void _toggleControls([bool? force]) {
-    final next = force ?? !_show;
-    setState(() => _show = next);
-    _hide?.cancel();
-    if (next) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !_panel && !_chanList) _playFocus.requestFocus();
-      });
-      _hide = Timer(Duration(seconds: _overlaySecs), () {
-        if (mounted && !_panel && !_chanList) setState(() => _show = false);
-      });
-    } else {
-      _focus.requestFocus();
-    }
+    _zapDebounce = Timer(const Duration(milliseconds: 300), _openCurrent);
   }
 
   void _bumpControls() {
-    if (!_show) return;
     _hide?.cancel();
-    _hide = Timer(Duration(seconds: _overlaySecs), () {
-      if (mounted && !_panel && !_chanList) setState(() => _show = false);
+    _hide = Timer(const Duration(seconds: 5), () {
+      if (mounted && !_chanList) setState(() => _show = false);
     });
   }
 
-  void _setFit(int idx) {
-    setState(() => _fit = idx.clamp(0, _fits.length - 1));
-    app.store.set('fit', _fit);
-  }
-
-  void _cycleRate() {
-    const rates = <double>[1.0, 1.25, 1.5, 2.0];
-    final next = rates[(rates.indexOf(_rate) + 1) % rates.length];
-    setState(() => _rate = next);
-    player.setRate(next);
-  }
-
-  void _seekBy(int seconds) {
-    if (_live) return;
-    final dur = player.state.duration;
-    if (dur <= Duration.zero) return;
-    final target = player.state.position + Duration(seconds: seconds);
-    final clamped = target < Duration.zero
-        ? Duration.zero
-        : (target > dur ? dur : target);
-    player.seek(clamped);
-    _bumpControls();
-  }
-   
-     void _runRemoteAction(String action) {
-    switch (action) {
-      case 'info_then_epg':
-        if (_live) {
-          if (_showInfo) {
-            _info?.cancel();
-            setState(() {
-              _showInfo = false;
-              _chanList = false;
-              _panel = true;
-            });
-          } else {
-            _showBanner();
-          }
-        } else {
-          _toggleControls();
-        }
-        break;
-      case 'show_info':
-        _showBanner();
-        break;
-      case 'epg_guide':
-        if (_live) {
-          setState(() {
-            _showInfo = false;
-            _chanList = false;
-            _panel = true;
-          });
-        } else {
-          _showBanner();
-        }
-        break;
-      case 'channel_list_then_folders':
-        if (_live) {
-          if (!_chanList && !_panel) {
-            setState(() {
-              _showInfo = false;
-              _show = false;
-              _chanList = true;
-            });
-          } else if (_chanList) {
-            _shiftCategory(1);
-          } else {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            }
-          }
-        } else {
-          if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
-          }
-        }
-        break;
-      case 'channel_list':
-        if (_live) {
-          setState(() {
-            _panel = false;
-            _chanList = true;
-          });
-        }
-        break;
-      case 'folder_list':
-        if (_live) {
-          setState(() {
-            _panel = false;
-            _chanList = true;
-          });
-          _shiftCategory(1);
-        }
-        break;
-      case 'last_channel':
-        if (_live && _prevIdx != null) {
-          _jumpToIndex(_prevIdx!);
-        }
-        break;
-      case 'channel_up':
-        if (_live) _zap(1);
-        break;
-      case 'channel_down':
-        if (_live) _zap(-1);
-        break;
-      case 'seek_back':
-        if (_live) {
-          setState(() => _chanList = true);
-        } else {
-          _seekBy(-_step);
-          _toggleControls(true);
-        }
-        break;
-      case 'seek_forward':
-        if (!_live) {
-          _seekBy(_step);
-          _toggleControls(true);
-        }
-        break;
-      case 'toggle_controls':
-        _toggleControls(true);
-        break;
-      case 'play_pause':
-        player.playOrPause();
-        _toggleControls(true);
-        break;
-      case 'aspect_ratio':
-        _setFit((_fit + 1) % _fits.length);
-        break;
-      case 'toggle_fav':
-        setState(() => _panel = true);
-        break;
-      case 'exit_player':
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
-        }
-        break;
-    }
-  }
-
-  String? _keyPrefix(LogicalKeyboardKey key) {
-    if (key == LogicalKeyboardKey.select ||
-        key == LogicalKeyboardKey.enter ||
-        key == LogicalKeyboardKey.numpadEnter ||
-        key == LogicalKeyboardKey.gameButtonA) {
-      return 'rc_ok';
-    }
-    if (key == LogicalKeyboardKey.escape ||
-        key == LogicalKeyboardKey.goBack ||
-        key == LogicalKeyboardKey.browserBack) {
-      return 'rc_back';
-    }
-    if (key == LogicalKeyboardKey.arrowLeft) return 'rc_left';
-    if (key == LogicalKeyboardKey.arrowRight) return 'rc_right';
-    if (key == LogicalKeyboardKey.arrowUp) return 'rc_up';
-    if (key == LogicalKeyboardKey.arrowDown) return 'rc_down';
-    if (key == LogicalKeyboardKey.contextMenu ||
-        key == LogicalKeyboardKey.settings) return 'rc_menu';
-    if (key == LogicalKeyboardKey.channelUp) return 'rc_ch_up';
-    if (key == LogicalKeyboardKey.channelDown) return 'rc_ch_down';
-    return null;
-  }
-
-  bool _onRawKey(KeyEvent event) {
-    if (!mounted) return false;
-    final key = event.logicalKey;
-
-    if (event is KeyDownEvent) {
-      
-
-                        if (_chanList) {
-        if (key == LogicalKeyboardKey.arrowLeft) {
-          if (!_focusFolders && _cats.isNotEmpty) {
-            setState(() => _focusFolders = true);
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _foldersFocus.nextFocus();
-            });
-            return true;
-          }
-        }
-        if (key == LogicalKeyboardKey.arrowRight) {
-          if (_focusFolders) {
-            setState(() => _focusFolders = false);
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _channelsFocus.nextFocus();
-            });
-            return true;
-          }
-        }
-        return false;
-                        }
-      
-      
-
-      if (_panel) {
-        if (key == LogicalKeyboardKey.arrowLeft) {
-          setState(() => _panel = false);
-          _focus.requestFocus();
-          return true;
-        }
-        return false;
-      }
-      
-
-      
-
-      if (_show) {
-        _bumpControls();
-        return false;
-      }
-
-      final prefix = _keyPrefix(key);
-      if (prefix != null) {
-        _downKey = key;
-        _longHandled = false;
-        _longTimer?.cancel();
-        _longTimer = Timer(const Duration(milliseconds: 500), () {
-          if (!mounted || _downKey != key) return;
-          _longHandled = true;
-          final longAct = app.store.get<String>('${prefix}_long', 'none');
-          if (longAct != 'none') _runRemoteAction(longAct);
-        });
-        return true;
-      }
-    } else if (event is KeyUpEvent) {
-      final prefix = _keyPrefix(key);
-      if (prefix != null && _downKey == key) {
-        _longTimer?.cancel();
-        _downKey = null;
-        if (!_longHandled) {
-          final defAct = prefix == 'rc_ok'
-              ? 'info_then_epg'
-              : prefix == 'rc_back'
-                  ? 'channel_list_then_folders'
-                  : prefix == 'rc_left'
-                      ? 'seek_back'
-                      : prefix == 'rc_right'
-                          ? 'seek_forward'
-                          : prefix == 'rc_up'
-                              ? 'channel_up'
-                              : prefix == 'rc_down'
-                                  ? 'channel_down'
-                                  : prefix == 'rc_ch_up'
-                                      ? 'channel_up'
-                                      : prefix == 'rc_ch_down'
-                                          ? 'channel_down'
-                                          : 'toggle_controls';
-          final act = app.store.get<String>(prefix, defAct);
-          if (act != 'none') _runRemoteAction(act);
-        }
-        _longHandled = false;
-        return true;
-      }
-    }
-
-    return false;
-  }
- 
-
-    
-  
-
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
-    }
-    final key = event.logicalKey;
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final k = event.logicalKey;
 
-    if (_panel || _chanList) return KeyEventResult.ignored;
-
-    final digitMap = <LogicalKeyboardKey, String>{
-      LogicalKeyboardKey.digit0: '0',
-      LogicalKeyboardKey.numpad0: '0',
-      LogicalKeyboardKey.digit1: '1',
-      LogicalKeyboardKey.numpad1: '1',
-      LogicalKeyboardKey.digit2: '2',
-      LogicalKeyboardKey.numpad2: '2',
-      LogicalKeyboardKey.digit3: '3',
-      LogicalKeyboardKey.numpad3: '3',
-      LogicalKeyboardKey.digit4: '4',
-      LogicalKeyboardKey.numpad4: '4',
-      LogicalKeyboardKey.digit5: '5',
-      LogicalKeyboardKey.numpad5: '5',
-      LogicalKeyboardKey.digit6: '6',
-      LogicalKeyboardKey.numpad6: '6',
-      LogicalKeyboardKey.digit7: '7',
-      LogicalKeyboardKey.numpad7: '7',
-      LogicalKeyboardKey.digit8: '8',
-      LogicalKeyboardKey.numpad8: '8',
-      LogicalKeyboardKey.digit9: '9',
-      LogicalKeyboardKey.numpad9: '9',
-    };
-    if (digitMap.containsKey(key)) {
-      _onDigit(digitMap[key]!);
+    if (k == LogicalKeyboardKey.escape ||
+        k == LogicalKeyboardKey.goBack ||
+        k == LogicalKeyboardKey.browserBack) {
+      if (_chanList) {
+        setState(() => _chanList = false);
+        return KeyEventResult.handled;
+      }
+      if (_show) {
+        setState(() => _show = false);
+        return KeyEventResult.handled;
+      }
+      Navigator.of(context).maybePop();
       return KeyEventResult.handled;
     }
 
-    if (key == LogicalKeyboardKey.mediaPlayPause ||
-        key == LogicalKeyboardKey.space) {
-      player.playOrPause();
-      _toggleControls(true);
-      return KeyEventResult.handled;
+    if (!_chanList) {
+      if (k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.channelUp) {
+        if (_live) _zap(1);
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.arrowDown ||
+          k == LogicalKeyboardKey.channelDown) {
+        if (_live) _zap(-1);
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.arrowLeft && _live) {
+        setState(() {
+          _chanList = true;
+          _show = false;
+        });
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.select ||
+          k == LogicalKeyboardKey.enter ||
+          k == LogicalKeyboardKey.mediaPlayPause) {
+        if (!_show) {
+          setState(() => _show = true);
+          _bumpControls();
+        } else if (_controller != null && _controller!.value.isInitialized) {
+          _controller!.value.isPlaying
+              ? _controller!.pause()
+              : _controller!.play();
+          setState(() {});
+          _bumpControls();
+        }
+        return KeyEventResult.handled;
+      }
     }
-    if (key == LogicalKeyboardKey.info) {
-      _showBanner();
-      return KeyEventResult.handled;
-    }
-
-    if (_show) _bumpControls();
     return KeyEventResult.ignored;
   }
 
   @override
   void dispose() {
-    if (_inited) {
-      HardwareKeyboard.instance.removeHandler(_onRawKey);
-      _saveProgress();
-      player.dispose();
-    }
-    for (final s in _subs) {
-      s.cancel();
-    }
+    _saveProgress();
     _hide?.cancel();
     _save?.cancel();
-    _info?.cancel();
-    _abr?.cancel();
-    _digitTimer?.cancel();
-    _zapDebounce?.cancel();
-    _longTimer?.cancel();
-        _watchdog?.cancel();
     _retryTimer?.cancel();
-    
-    
+    _zapDebounce?.cancel();
+    _controller?.dispose();
     _focus.dispose();
-    _playFocus.dispose();
-    _foldersFocus.dispose();
-    _channelsFocus.dispose();
-    _panelFocus.dispose();
-    
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
-            onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        if (_panel || _chanList) {
-          setState(() {
-            _panel = false;
-            _chanList = false;
-          });
-          _focus.requestFocus();
-        } else if (_show) {
-          _toggleControls(false);
-        } else if (_showInfo) {
-          setState(() => _showInfo = false);
-        } else {
-          final backAct = app.store.get<String>(
-            'rc_back',
-            _live ? 'channel_list_then_folders' : 'exit_player',
-          );
-                    if (backAct != 'none') {
-            _runRemoteAction(backAct);
-          }
-        }
-      },   
-      
+    final ctrl = _controller;
+    final ready = ctrl != null && ctrl.value.isInitialized;
+
+    return Focus(
+      focusNode: _focus,
+      autofocus: true,
+      onKeyEvent: _onKey,
       child: Scaffold(
         backgroundColor: Colors.black,
-        body: Focus(
-          focusNode: _focus,
-          autofocus: true,
-          onKeyEvent: _onKey,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              if (_panel || _chanList) {
-                setState(() {
-                  _panel = false;
-                  _chanList = false;
-                });
-                _focus.requestFocus();
+        body: GestureDetector(
+          onTap: () {
+            setState(() {
+              if (_chanList) {
+                _chanList = false;
               } else {
-                _toggleControls();
-              }
-            },
-            child: Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                const ColoredBox(color: Colors.black),
-
-               // Flux vidéo
-                Video(
-                  controller: controller,
+                _show = !_show;
+                if (_show) _bumpControls();
+                              }
+            });
+          },
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (ready)
+                FittedBox(
                   fit: _fits[_fit],
-                  fill: Colors.black,
-                  controls: NoVideoControls,
-                ),
-
-                
-
-                // Chargement
-                if (_buffering && _error == null)
-                  const Center(
-                    child: CircularProgressIndicator(color: _kNeon),
-                  ),
-
-                // Erreur + Réessayer / Lecteur externe
-                if (_error != null)
-                  Center(
-                    child: Container(
-                      margin: const EdgeInsets.all(24),
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0E1420),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white24),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          const Icon(Icons.error_outline,
-                              color: Colors.redAccent, size: 40),
-                          const SizedBox(height: 10),
-                          Text(
-                            _error!,
-                            style: const TextStyle(color: Colors.white),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 14),
-                          Wrap(
-                            spacing: 12,
-                            alignment: WrapAlignment.center,
-                            children: <Widget>[
-                              FilledButton.icon(
-                                autofocus: true,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: _kNeon,
-                                  foregroundColor: Colors.black,
-                                ),
-                                onPressed: () {
-                                  _retries = 0;
-                                  _openCurrent();
-                                },
-                                icon: const Icon(Icons.refresh),
-                                label: const Text('Réessayer'),
-                              ),
-                              OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: Colors.white,
-                                  side: const BorderSide(color: Colors.white54),
-                                ),
-                                onPressed: () => _openExternalPlayer(),
-                                icon: const Icon(Icons.open_in_new),
-                                label: const Text('Lecteur externe'),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                // Numéro saisi à la télécommande
-                if (_digits.isNotEmpty)
-                  Positioned(
-                    top: 28,
-                    right: 32,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 18, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.black87,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: _kNeon, width: 2),
-                      ),
-                      child: Text(
-                        _digits,
-                        style: const TextStyle(
-                          color: _kNeon,
-                          fontSize: 32,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                // Bannière info zapping / EPG
-                if (_live && (_showInfo || _show) && !_chanList)
-                  Positioned(                     left: 0,
-                    right: 0,
-                    bottom: _show ? 82 : 0,
-
-                    child: _buildLiveHeader(),
-                  ),
-
-                // Barre de contrôle en bas
-                if (_show && !_chanList)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: _buildBottomControls(),
-                  ),
-
-                                            // Double colonne : Dossiers (220px) + Chaînes (360px)
-            if (_live && _chanList)
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: _cats.isNotEmpty ? 580 : 380,
-                child: Row(
-                  children: <Widget>[
-                    if (_cats.isNotEmpty)
-                      SizedBox(
-                        width: 220,
-                        child: FocusTraversalGroup(
-                          child: Focus(
-                            focusNode: _foldersFocus,
-                            skipTraversal: true,
-                            child: _buildFoldersColumn(),
-                          ),
-                        ),
-                      ),
-                    Expanded(
-                      child: FocusTraversalGroup(
-                        child: Focus(
-                          focusNode: _channelsFocus,
-                          skipTraversal: true,
-                          child: _buildChannelDrawer(),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-                
-
-            // Panneau latéral droit : Audio, Sous-titres, Qualité & Favoris
-            if (_panel)
-              Positioned(
-                right: 0,
-                top: 0,
-                bottom: 0,
-                width: _panelW,
-                child: FocusTraversalGroup(
-                  child: Focus(
-                    focusNode: _panelFocus,
-                    autofocus: true,
-                    child: _buildTracksPanel(),
+                  child: SizedBox(
+                    width: ctrl.value.size.width > 0
+                        ? ctrl.value.size.width
+                        : 1280,
+                    height: ctrl.value.size.height > 0
+                        ? ctrl.value.size.height
+                        : 720,
+                    child: VideoPlayer(ctrl),
                   ),
                 ),
-              ),
-                
-              ],
-            ),
+              if (_buffering && _error == null)
+                const Center(
+                  child: CircularProgressIndicator(color: _kNeon),
+                ),
+              if (_error != null)
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.error_outline, color: _kNeon, size: 48),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Flux indisponible\n$_error',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: _openCurrent,
+                        child: const Text('Réessayer'),
+                      ),
+                    ],
+                  ),
+                ),
+              if (_show && !_chanList) _buildOverlay(ready),
+              if (_chanList && _live) _buildChannelDrawer(),
+            ],
           ),
         ),
       ),
     );
   }
-    Widget _osdButton({
-    required IconData icon,
-    required String label,
-    VoidCallback? onPressed,
-    VoidCallback? onTap,
-    bool active = false,
-  }) {
-    final action = onPressed ?? onTap;
-    return Focus(
-      onKeyEvent: (_, e) {
-        if (action != null &&
-            e is KeyDownEvent &&
-            (e.logicalKey == LogicalKeyboardKey.select ||
-                e.logicalKey == LogicalKeyboardKey.enter ||
-                e.logicalKey == LogicalKeyboardKey.numpadEnter)) {
-          action();
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: Builder(
-        builder: (ctx) {
-          final focused = Focus.of(ctx).hasFocus;
-          return GestureDetector(
-            onTap: action,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: focused
-                    ? Colors.white.withOpacity(0.18)
-                    : (active
-                        ? Colors.white.withOpacity(0.1)
-                        : Colors.white.withOpacity(0.05)),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: focused
-                      ? Colors.white
-                      : (active ? Colors.white54 : Colors.white12),
-                  width: 1.5,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, color: Colors.white, size: 18),
-                  const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-    }
-  
 
-  // --- BANNIÈRE INFO CHAÎNE + EPG ---
-  
-                    
-  Widget _buildLiveHeader() {
-    final nowProg = _progs.isNotEmpty ? _progs.first : null;
-    final nextProg = _progs.length > 1 ? _progs.elementAt(1) : null;
-    final isFav = app.store.isFav(_item);
-
-    double progress = 0.0;
-    if (nowProg != null) {
-      final total = nowProg.end.difference(nowProg.start).inSeconds;
-      final elapsed = DateTime.now().difference(nowProg.start).inSeconds;
-      if (total > 0) progress = (elapsed / total).clamp(0.0, 1.0);
-    }
-
-    final vTrack = player.state.track.video;
-    final aTrack = player.state.track.audio;
-    final res = _activeResLabel;
-    final vCodec = (vTrack.codec ?? '').toUpperCase();
-    final aCodec = (aTrack.codec ?? '').toUpperCase();
-    final aLang = (aTrack.language ?? '').toUpperCase();
-
-    final currentCatName = _cats
-        .firstWhere(
-          (c) => c.id == _item.cat,
-          orElse: () => const Cat('all', 'Live TV'),
-        )
-        .name;
-
-    Widget techBadge(String text) {
-      return Container(
-        margin: const EdgeInsets.only(left: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          color: Colors.white10,
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: Colors.white38, width: 1),
-        ),
-        child: Text(
-          text,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 10.5,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      );
-    }
-
+  Widget _buildOverlay(bool ready) {
+    final ctrl = _controller;
     return Container(
-      padding: const EdgeInsets.fromLTRB(32, 36, 32, 22),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          colors: <Color>[
-            Color(0xF20B0B0B),
-            Color(0xF20B0B0B),
-            Colors.transparent,
-          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.black87, Colors.transparent, Colors.black87],
         ),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: <Widget>[
-          Container(
-            width: 64,
-            height: 64,
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1D2025),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.white12),
-            ),
-                              child: _item.image.trim().isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: _item.image.trim(),
-                          fit: BoxFit.contain,
-                          memCacheWidth: 200,
-                          placeholder: (_, __) => const Icon(
-                            Icons.live_tv_rounded,
-                            color: Colors.white30,
-                            size: 28,
-                          ),
-                          errorWidget: (_, __, ___) => const Icon(
-                            Icons.live_tv_rounded,
-                            color: Colors.white70,
-                            size: 30,
-                          ),
-                        )
-                      : const Icon(Icons.live_tv_rounded,
-                          color: Colors.white70, size: 30),
-            
-                    
-                  
-                
-          ),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  '${_idx + 1} • Groupe : $currentCatName',
-                  style: const TextStyle(
-                    color: Colors.white60,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  children: <Widget>[
-                    Flexible(
-                      child: Text(
-                        _item.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 21,
-                          fontWeight: FontWeight.bold,
-                        ),
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _live ? '${_idx + 1}. $_title' : _title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                    if (isFav) ...<Widget>[
-                      const SizedBox(width: 8),
-                      const Icon(Icons.star, color: Colors.amber, size: 18),
-                    ],
-                    if (res.isNotEmpty) techBadge(res),
-                    if (vCodec.isNotEmpty) techBadge(vCodec),
-                    if (aCodec.isNotEmpty)
-                      techBadge(aLang.isNotEmpty ? '$aLang $aCodec' : aCodec),
-                  ],
-                ),
-                if (nowProg != null) ...<Widget>[
-                  const SizedBox(height: 8),
-                  Row(
-                    children: <Widget>[
+                    if (_live && _progs.isNotEmpty)
                       Text(
-                        '${_hm(nowProg.start)} - ${_hm(nowProg.end)}',
+                        _progs.first.title,
                         style: const TextStyle(
                           color: Colors.white70,
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          nowProg.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      if (nextProg != null) ...<Widget>[
-                        const SizedBox(width: 16),
-                        Text(
-                          '${_hm(nextProg.start)} - ${_hm(nextProg.end)}  ${nextProg.title}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white54,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(2),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 3,
-                      backgroundColor: Colors.white24,
-                      valueColor:
-                          const AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-       ),
-    );
-  }
-                      
-  
-
-  // --- BARRE DE CONTRÔLE EN BAS ---
-    Widget _buildBottomControls() {
-    final isFav = app.store.isFav(_item);
-    final recents = _live ? app.store.recentLive().take(8).toList() : <Item>[];
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          colors: <Color>[Color(0xF50B0B0B), Color(0xCC0B0B0B), Colors.transparent],
-        ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          if (_live && recents.isNotEmpty) ...<Widget>[
-            _buildRecentChannelsStrip(recents),
-            const SizedBox(height: 12),
-          ],
-          if (!_live)
-          
-            StreamBuilder<Duration>(
-              stream: player.stream.position,
-              builder: (_, snap) {
-                final pos = snap.data ?? player.state.position;
-                final dur = player.state.duration;
-                final maxMs = dur.inMilliseconds > 0 ? dur.inMilliseconds.toDouble() : 1.0;
-                final valMs = pos.inMilliseconds.clamp(0, maxMs.toInt()).toDouble();
-                return Row(
-                  children: <Widget>[
-                    Text(_fmt(pos), style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                    Expanded(
-                      child: Slider(
-                        activeColor: _kNeon,
-                        inactiveColor: Colors.white24,
-                        value: valMs,
-                        max: maxMs,
-                        onChanged: (v) {
-                          player.seek(Duration(milliseconds: v.toInt()));
-                          _bumpControls();
-                        },
-                      ),
-                    ),
-                    Text(_fmt(dur), style: const TextStyle(color: Colors.white70, fontSize: 12)),
                   ],
-                );
-              },
-            ),
-          Row(
-            children: <Widget>[
-              if (_live) ...<Widget>[
-                _osdButton(
-                  icon: Icons.list,
-                  label: 'Chaînes',
-                  onPressed: () {
-                    setState(() {
-                      _show = false;
-                      _chanList = true;
-                    });
-                  },
                 ),
-                const SizedBox(width: 8),
-                _osdButton(
-                  icon: isFav ? Icons.star : Icons.star_border,
-                  label: isFav ? 'Favori' : 'Ajouter',
-                  onPressed: () async {
-                    await app.store.toggleFav(_item);
-                    setState(() {});
-                  },
-                ),
-              ],
-              if (!_live) ...<Widget>[
-                Expanded(
-                  child: Text(
-                    _title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
+              ),
+              if (_live)
+                TextButton.icon(
+                  onPressed: () => setState(() {
+                    _chanList = true;
+                    _show = false;
+                  }),
+                  icon: const Icon(Icons.list, color: Colors.white),
+                  label: const Text(
+                    'Chaînes',
+                    style: TextStyle(color: Colors.white),
                   ),
                 ),
-                _osdButton(
-                  icon: Icons.replay_10,
-                  label: '-${_step}s',
-                  onPressed: () => _seekBy(-_step),
+              TextButton(
+                onPressed: () {
+                  setState(() => _fit = (_fit + 1) % _fits.length);
+                  app.store.set('fit', _fit);
+                  _bumpControls();
+                },
+                child: Text(
+                  _fitNames[_fit],
+                  style: const TextStyle(color: Colors.white),
                 ),
-              ] else
-                const Spacer(),
-
-              // Bouton Lecture / Pause central
-              StreamBuilder<bool>(
-                stream: player.stream.playing,
-                builder: (_, snap) {
-                  final playing = snap.data ?? player.state.playing;
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: IconButton.filled(
-                      focusNode: _playFocus,
-                      style: IconButton.styleFrom(
-                        backgroundColor: _kNeon,
-                        foregroundColor: Colors.white,
-                        
-                        padding: const EdgeInsets.all(12),
-                      ),
-                      icon: Icon(playing ? Icons.pause : Icons.play_arrow, size: 26),
-                      onPressed: () {
-                        player.playOrPause();
+              ),
+            ],
+          ),
+          if (ready)
+            Row(
+              children: [
+                IconButton(
+                  iconSize: 36,
+                  icon: Icon(
+                    ctrl!.value.isPlaying ? Icons.pause : Icons.play_arrow,
+                    color: Colors.white,
+                  ),
+                  onPressed: () {
+                    ctrl.value.isPlaying ? ctrl.pause() : ctrl.play();
+                    setState(() {});
+                    _bumpControls();
+                  },
+                ),
+                if (!_live) ...[
+                  Text(
+                    _fmt(ctrl.value.position),
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  Expanded(
+                    child: Slider(
+                      activeColor: _kNeon,
+                      value: ctrl.value.position.inMilliseconds
+                          .toDouble()
+                          .clamp(
+                            0,
+                            ctrl.value.duration.inMilliseconds
+                                .toDouble()
+                                .clamp(1, double.infinity),
+                          ),
+                      max: ctrl.value.duration.inMilliseconds
+                          .toDouble()
+                          .clamp(1, double.infinity),
+                      onChanged: (v) {
+                        ctrl.seekTo(Duration(milliseconds: v.round()));
                         _bumpControls();
                       },
                     ),
-                  );
-                },
-              ),
-
-              if (!_live) ...<Widget>[
-                _osdButton(
-                  icon: Icons.forward_10,
-                  label: '+${_step}s',
-                  onPressed: () => _seekBy(_step),
-                ),
-                const Spacer(),
-              ] else
-                const Spacer(),
-
-              _osdButton(
-                icon: Icons.subtitles,
-                label: 'Audio & Qualité',
-                onPressed: () {
-                  setState(() {
-                    _show = false;
-                    _panel = true;
-                  });
-                },
-              ),
-              const SizedBox(width: 8),
-              if (!kIsWeb)
-                _osdButton(
-                  icon: Icons.open_in_new,
-                  label: 'Externe',
-                  onPressed: () => _openExternalPlayer(),
-                ),
-            ],
-          ),
+                  ),
+                  Text(
+                    _fmt(ctrl.value.duration),
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ],
+              ],
+            ),
         ],
       ),
     );
   }
 
-  
-  Widget _buildRecentChannelsStrip(List<Item> recents) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const Padding(
-          padding: EdgeInsets.only(left: 2, bottom: 6),
-          child: Text(
-            'CHAÎNES RÉCENTES',
-            style: TextStyle(
-              color: Colors.white60,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.9,
-            ),
-          ),
-        ),
-        SizedBox(
-          height: 54,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: recents.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (_, i) {
-              final ch = recents[i];
-              final isCurrent = ch.id == _item.id;
-              return InkWell(
-                                onTap: () {
-                  final targetIdx = _allChannels.indexWhere((x) => x.id == ch.id);
-                  if (targetIdx >= 0) {
-                    _jumpToIndex(targetIdx);
-                  }
-                },
-                
-                borderRadius: BorderRadius.circular(10),
-                child: Builder(
-                  builder: (ctx) {
-                    final focused = Focus.of(ctx).hasFocus;
-                    return AnimatedContainer(
-                      duration: const Duration(milliseconds: 120),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: focused
-                            ? _kNeon.withValues(alpha: 0.28)
-                            : (isCurrent
-                                ? _kNeon.withValues(alpha: 0.16)
-                                : const Color(0xFF181818)),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: focused
-                              ? Colors.white
-                              : (isCurrent ? _kNeon : Colors.white12),
-                          width: focused ? 2 : 1.2,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          SizedBox(
-                            width: 34,
-                            height: 28,
-                            child: ch.image.trim().isNotEmpty
-                                ? CachedNetworkImage(
-                                    imageUrl: ch.image.trim(),
-                                    fit: BoxFit.contain,
-                                    memCacheWidth: 100,
-                                    errorWidget: (_, __, ___) => const Icon(
-                                      Icons.live_tv_rounded,
-                                      size: 18,
-                                      color: Colors.white54,
-                                    ),
-                                  )
-                                : const Icon(
-                                    Icons.live_tv_rounded,
-                                    size: 18,
-                                    color: Colors.white54,
-                                  ),
-                          ),
-                          const SizedBox(width: 8),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 125),
-                            child: Text(
-                              ch.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
+  Widget _buildChannelDrawer() {
+    final filtered = _selectedCat == 'all'
+        ? _allChannels
+        : _allChannels.where((c) => c.cat == _selectedCat).toList();
+
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        width: 360,
+        color: const Color(0xEE101216),
+        child: Column(
+          children: [
+            if (_cats.isNotEmpty)
+              SizedBox(
+                height: 48,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _cats.length,
+                  itemBuilder: (_, i) {
+                    final cat = _cats[i];
+                    final sel = cat.id == _selectedCat;
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: ChoiceChip(
+                        label: Text(cat.name),
+                        selected: sel,
+                        selectedColor: _kNeon,
+                        onSelected: (_) =>
+                            setState(() => _selectedCat = cat.id),
                       ),
                     );
                   },
                 ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-  
-  // --- TIROIR GAUCHE : LISTE COMPACTE (NUMÉRO + LOGO + NOM + EPG EN DESSOUS) ---
-  
-    Widget _buildChannelDrawer() {
-    final filtered = _selectedCat == 'all'
-        ? _allChannels
-        : _allChannels.where((c) => c.cat == _selectedCat).toList();
-    final catName = _cats
-        .firstWhere((c) => c.id == _selectedCat,
-            orElse: () => const Cat('all', 'Toutes les chaînes'))
-        .name;
-
-    return Container(
-      color: const Color(0xE60B0B0B),
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: Colors.white12)),
               ),
-              child: Row(
-                children: [
-                  const Icon(Icons.folder_outlined,
-                      color: Colors.white60, size: 16),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Groupe : $catName',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13.5,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
             Expanded(
               child: ListView.builder(
                 itemCount: filtered.length,
                 itemBuilder: (_, i) {
                   final ch = filtered[i];
-                  final realIdx = _allChannels.indexWhere((x) => x.id == ch.id);
-                  final selected = realIdx == _idx;
-                  _ensureRowEpg(ch);
-                  final prog = _epgNowProg[ch.id];
-                  final epgTitle = prog?.title ?? _epgNowTitles[ch.id] ?? '';
-                  double ratio = 0.0;
-                  if (prog != null) {
-                    final tot = prog.end.difference(prog.start).inSeconds;
-                    final el = DateTime.now().difference(prog.start).inSeconds;
-                    if (tot > 0) ratio = (el / tot).clamp(0.0, 1.0);
-                  }
-                  return Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    child: Focus(
-                      autofocus: selected,
-                      onKeyEvent: (_, e) {
-                        if (e is KeyDownEvent &&
-                            (e.logicalKey == LogicalKeyboardKey.select ||
-                                e.logicalKey == LogicalKeyboardKey.enter ||
-                                e.logicalKey ==
-                                    LogicalKeyboardKey.numpadEnter ||
-                                e.logicalKey ==
-                                    LogicalKeyboardKey.gameButtonA)) {
-                          _jumpToIndex(realIdx);
-                          return KeyEventResult.handled;
-                        }
-                        return KeyEventResult.ignored;
-                      },
-                      child: Builder(
-                        builder: (ctx) {
-                          final focused = Focus.of(ctx).hasFocus;
-                          return GestureDetector(
-                            onTap: () => _jumpToIndex(realIdx),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 9),
-                              decoration: BoxDecoration(
-                            color: focused
-                           ? _kNeon.withOpacity(0.24)
-                           : (selected
-                           ? _kNeon.withOpacity(0.14)
-                          : Colors.transparent),
-                          borderRadius: BorderRadius.circular(8),
-                         border: Border.all(
-                          color: focused ? _kNeon : Colors.transparent,
-                          width: 1.5,
-                            ),
-                           ),
-                              
-                              child: Row(
-                                children: [
-                                  SizedBox(
-                                    width: 34,
-                                    child: Text(
-                                      '${realIdx + 1}',
-                                      style: TextStyle(
-                                        color: focused || selected
-                                            ? Colors.white
-                                            : Colors.white60,
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                  SizedBox(
-                                    width: 36,
-                                    height: 28,
-                                    child: ch.image.isNotEmpty
-                                        ? Image.network(
-                                            ch.image,
-                                            fit: BoxFit.contain,
-                                            errorBuilder: (_, __, ___) =>
-                                                const Icon(Icons.tv,
-                                                    color: Colors.white38,
-                                                    size: 20),
-                                          )
-                                        : const Icon(Icons.tv,
-                                            color: Colors.white38, size: 20),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          ch.name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: focused || selected
-                                                ? FontWeight.bold
-                                                : FontWeight.w500,
-                                            fontSize: 14,
-                                          ),
-                                        ),
-                                        if (epgTitle.isNotEmpty) ...[
-                                          const SizedBox(height: 4),
-                                          Row(
-                                            children: [
-                                              SizedBox(
-                                                width: 36,
-                                                child: ClipRRect(
-                                                  borderRadius:
-                                                      BorderRadius.circular(2),
-                                                  child:
-                                                      LinearProgressIndicator(
-                                                    value: ratio,
-                                                    minHeight: 2.5,
-                                                    backgroundColor:
-                                                        Colors.white24,
-                                                    valueColor:
-                                                        const AlwaysStoppedAnimation<
-                                                                Color>(
-                                                            Colors.white),
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: Text(
-                                                  epgTitle,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    color: Colors.white60,
-                                                    fontSize: 11.5,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    }
-      
-                    
-                    
-                    
-                    
-                  
-                                      
-                                                                      
-                                
-                                
-                              
-                            
-                          
-                        
-                      
-                    
-                  
-
-                          
-                        
-                      
-                    
-                  
-                
-              
-            
-          
-        
-      
-    
-  
-
-  // --- PANNEAU DROIT : AUDIO, SOUS-TITRES, QUALITÉ & FORMAT ---
-      Widget _buildFoldersColumn() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xEC0E1013),
-        border: Border(right: BorderSide(color: Colors.white12)),
-      ),
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-              child: Row(
-                children: <Widget>[
-                  const Icon(Icons.playlist_play,
-                      color: Colors.white70, size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      app.profile.name,
+                  final realIdx = _allChannels.indexOf(ch);
+                  final active = realIdx == _idx;
+                  return ListTile(
+                    autofocus: active,
+                    selected: active,
+                    selectedTileColor: _kNeon.withOpacity(0.25),
+                    leading: ch.logo.isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: ch.logo,
+                            width: 36,
+                            height: 36,
+                            errorWidget: (_, __, ___) =>
+                                const Icon(Icons.tv, color: Colors.white54),
+                          )
+                        : const Icon(Icons.tv, color: Colors.white54),
+                    title: Text(
+                      ch.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: const TextStyle(color: Colors.white),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1, color: Colors.white12),
-            Expanded(
-              child: ListView.builder(
-                itemCount: _cats.length,
-                itemBuilder: (context, i) {
-                  final cat = _cats[i];
-                  final selected = cat.id == _selectedCat;
-                  return Focus(
-                    autofocus: selected,
-                    child: Builder(
-                      builder: (ctx) {
-                        final hasFocus = Focus.of(ctx).hasFocus;
-                        return InkWell(
-                          onTap: () {
-                            setState(() {
-                              _selectedCat = cat.id;
-                              _focusFolders = false;
-                            });
-                          },
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: hasFocus
-                                  ? Colors.white.withOpacity(0.12)
-                                  : (selected
-                                      ? Colors.white.withOpacity(0.06)
-                                      : Colors.transparent),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: hasFocus
-                                    ? Colors.white
-                                    : Colors.transparent,
-                                width: 1.5,
-                              ),
-                            ),
-                            child: Text(
-                              cat.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: hasFocus || selected
-                                    ? Colors.white
-                                    : Colors.white70,
-                                fontWeight: hasFocus || selected
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                fontSize: 13.5,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                    onTap: () {
+                      setState(() {
+                        _idx = realIdx;
+                        _chanList = false;
+                      });
+                      _openCurrent();
+                    },
                   );
                 },
               ),
             ),
-          ],
-        ),
-      ),
-    );
-      }
-                
-
-  Widget _buildTracksPanel() {
-    final audios = player.state.tracks.audio
-        .where((t) => t.id != 'auto' && t.id != 'no')
-        .toList();
-    final subs = player.state.tracks.subtitle
-        .where((t) => t.id != 'auto')
-        .toList();
-    final curAudio = player.state.track.audio.id;
-    final curSub = player.state.track.subtitle.id;
-    final res = _activeResLabel;
-
-    Widget sectionTitle(String t) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-          child: Text(
-            t.toUpperCase(),
-            style: const TextStyle(
-              color: Colors.white54,
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1,
-            ),
-          ),
-        );
-    Widget radioRow(String label, bool selected, VoidCallback onTap,
-        {bool autofocus = false}) {
-      return Focus(
-        autofocus: autofocus,
-        child: Builder(
-          builder: (ctx) {
-            final hasFocus = Focus.of(ctx).hasFocus;
-            return InkWell(
-              onTap: onTap,
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: hasFocus ? _kNeon.withOpacity(0.25) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: hasFocus ? _kNeon : Colors.transparent,
-                    width: 1.5,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          color: hasFocus || selected ? _kNeon : Colors.white,
-                          fontWeight: hasFocus || selected ? FontWeight.bold : FontWeight.normal,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                    if (selected)
-                      const Icon(Icons.check, color: _kNeon, size: 18),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      );
-    }
-    
-
-    return Container(
-      color: const Color(0xF5111726),
-      child: SafeArea(
-        child: ListView(
-          children: <Widget>[
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
-              child: Text(
-                'Audio et sous-titres',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-
-            sectionTitle(_live ? 'Direct TV' : 'Lecture'),
-            ListTile(
-              autofocus: true,
-              dense: true,
-              leading: const Icon(Icons.pause_circle_outline, color: Colors.white70),
-              title: const Text('Mettre en pause / Reprendre',
-                  style: TextStyle(color: Colors.white, fontSize: 14)),
-              onTap: () {
-                player.playOrPause();
-                setState(() => _panel = false);
-              },
-            ),
-            if (!kIsWeb)
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.open_in_new, color: _kNeon),
-                title: const Text('Ouvrir dans VLC / MX Player',
-                    style: TextStyle(color: _kNeon, fontSize: 14)),
-                onTap: () {
-                  setState(() => _panel = false);
-                  _openExternalPlayer();
-                },
-              ),
-
-            sectionTitle('Sous-titres'),
-            radioRow('Désactivé', curSub == 'no', () {
-              player.setSubtitleTrack(SubtitleTrack.no());
-              setState(() {});
-            }),
-            for (final s in subs)
-              if (s.id != 'no')
-                radioRow(_trackName(s.id, s.title, s.language), curSub == s.id, () {
-                  player.setSubtitleTrack(s);
-                  setState(() {});
-                }),
-
-            sectionTitle('Audio'),
-            if (audios.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                child: Text('Piste par défaut',
-                    style: TextStyle(color: Colors.white70, fontSize: 13)),
-              )
-            else
-              for (final a in audios)
-                radioRow(_trackName(a.id, a.title, a.language), curAudio == a.id, () {
-                  player.setAudioTrack(a);
-                  setState(() {});
-                }),
-                      sectionTitle('Décodeur vidéo'),
-            radioRow('HW+ (Ultra-fluide 4K/FHD)', _hwMode == 'hw+',
-                () => _setDecoder('hw+')),
-            radioRow('HW (Compatibilité TV)', _hwMode == 'hw',
-                () => _setDecoder('hw')),
-            radioRow('SW (Logiciel / Secours)', _hwMode == 'sw',
-                () => _setDecoder('sw')),
-
-            if (_live) ...<Widget>[
-              sectionTitle('Format du flux'),
-              radioRow('TS (Image nette FHD)', _liveFormat == 'ts',
-                  () => _setLiveFormat('ts')),
-              radioRow('M3U8 / HLS (Anti-coupure)', _liveFormat == 'm3u8',
-                  () => _setLiveFormat('m3u8')),
-            ],
-            
-            sectionTitle('Qualité'),
-            radioRow(
-              res.isNotEmpty ? 'Auto (now $res)' : 'Auto',
-              _q == 'auto',
-              () => _setQuality('auto'),
-            ),
-            for (final v in _variants)
-              radioRow(_vLabel(v), _q == v.id, () => _setQuality(v.id)),
-
-            sectionTitle('Format de l\'image'),
-            for (int i = 0; i < _fitNames.length; i++)
-              radioRow(_fitNames[i], _fit == i, () => _setFit(i)),
-
-            if (!_live) ...<Widget>[
-              sectionTitle('Vitesse'),
-              ListTile(
-                dense: true,
-                title: Text('Vitesse : ${_rate}x',
-                    style: const TextStyle(color: Colors.white, fontSize: 14)),
-                onTap: _cycleRate,
-              ),
-            ],
-            const SizedBox(height: 20),
           ],
         ),
       ),
     );
   }
 }
-
-
