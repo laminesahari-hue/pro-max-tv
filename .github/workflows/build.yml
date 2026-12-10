@@ -33,7 +33,7 @@ jobs:
 
           printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_background">#0A1633</color>\n</resources>\n' > android/app/src/main/res/values/ic_launcher_background.xml
 
-                    rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
                     
           for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
             mkdir -p android/app/src/main/res/$dir
@@ -48,23 +48,6 @@ jobs:
           sed -i 's|</application>|    <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>\n    </application>|' $M
           sed -i 's|@drawable/launch_background|#0A1633|g' android/app/src/main/res/values/styles.xml
           sed -i 's|@drawable/launch_background|#0A1633|g' android/app/src/main/res/values-night/styles.xml || true
-      - name: Désactiver R8 / Proguard et activer useLegacyPackaging pour media_kit
-        run: |
-          cat << 'EOF' > android/app/proguard-rules.pro
-          -keep class com.alexmercerind.media_kit_video.** { *; }
-          -keep class com.alexmercerind.mediakitandroidhelper.** { *; }
-          -dontwarn com.alexmercerind.**
-          EOF
-          if [ -f android/app/build.gradle.kts ]; then
-            sed -i 's/isMinifyEnabled = true/isMinifyEnabled = false/g' android/app/build.gradle.kts
-            sed -i 's/isShrinkResources = true/isShrinkResources = false/g' android/app/build.gradle.kts
-            sed -i 's/android {/android {\n    packaging {\n        jniLibs {\n            useLegacyPackaging = true\n        }\n    }/' android/app/build.gradle.kts
-          fi
-          if [ -f android/app/build.gradle ]; then
-            sed -i 's/minifyEnabled true/minifyEnabled false/g' android/app/build.gradle
-            sed -i 's/shrinkResources true/shrinkResources false/g' android/app/build.gradle
-            sed -i 's/android {/android {\n    packagingOptions {\n        jniLibs {\n            useLegacyPackaging true\n        }\n    }/' android/app/build.gradle
-          fi
       - run: flutter pub get
       - name: Build APK léger (un fichier par architecture)
         run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
