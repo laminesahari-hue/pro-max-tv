@@ -162,14 +162,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _controller = null;
     await old?.dispose();
 
-    final ctrl = VideoPlayerController.networkUrl(
-      Uri.parse(streamUrl),
+        final ctrl = VideoPlayerController.networkUrl(
+      Uri.parse(streamUrl.trim()),
+      formatHint: _live ? VideoFormat.hls : null,
       httpHeaders: const {
         'User-Agent': 'VLC/3.0.18 LibVLC/3.0.18',
-        
-        'Connection': 'keep-alive',
       },
     );
+    
 
     ctrl.addListener(() {
       if (!mounted || gen != _gen) return;
