@@ -570,13 +570,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     autofocus: active,
                     selected: active,
                     selectedTileColor: _kNeon.withOpacity(0.25),
-                    leading: ch.logo.isNotEmpty
-                        ? CachedNetworkImage(
-                            imageUrl: ch.logo,
-                            width: 36,
-                            height: 36,
-                            errorWidget: (_, __, ___) =>
-                                const Icon(Icons.tv, color: Colors.white54),
+                    leading: const Icon(Icons.tv, color: Colors.white54),
+                    
                           )
                         : const Icon(Icons.tv, color: Colors.white54),
                     title: Text(
