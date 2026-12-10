@@ -128,7 +128,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       try {
         streamUrl = await app.api.liveStream(
           ch,
-          ext: st.get<String>('live_ext', 'ts'),
+          ext: st.get<String>('live_ext', 'm3u8'),
         );
       } catch (e) {
         if (mounted && gen == _gen) setState(() => _error = '$e');
