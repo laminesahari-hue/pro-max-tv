@@ -32,7 +32,7 @@ jobs:
             mkdir -p android/app/src/main/res/$dir
             convert assets/icon.png -resize 192x192! PNG32:android/app/src/main/res/$dir/ic_launcher.png
           done
-      - name: Configurer AndroidManifest et styles proprement
+      - name: Configurer AndroidManifest et styles
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|android:label="[^"]*"|android:label="myTV max PRO"|' $M
@@ -42,10 +42,18 @@ jobs:
           sed -i 's|@drawable/launch_background|@color/ic_launcher_background|g' android/app/src/main/res/values/styles.xml
           sed -i 's|@drawable/launch_background|@color/ic_launcher_background|g' android/app/src/main/res/values-night/styles.xml || true
       - run: flutter pub get
-      - name: Ajouter règles ProGuard anti-crash WorkManager et BetterPlayer
-       run: printf '%s\n' '-keep class androidx.work.** { *; }' '-keep class * extends androidx.work.Worker' '-keep class * extends androidx.work.ListenableWorker' '-keep class * extends androidx.room.RoomDatabase' '-keep @androidx.room.Entity class *' '-dontwarn androidx.work.**' '-keep class com.google.android.exoplayer2.** { *; }' '-keep class androidx.media3.** { *; }' '-keep class com.jhomlala.better_player.** { *; }' > android/app/proguard-rules.pro && sed -i 's|release {|release {\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")|' android/app/build.gradle.kts
-                
-      
+      - name: Ajouter règles ProGuard anti-crash
+        run: |
+          echo "-keep class androidx.work.** { *; }" > android/app/proguard-rules.pro
+          echo "-keep class * extends androidx.work.Worker" >> android/app/proguard-rules.pro
+          echo "-keep class * extends androidx.work.ListenableWorker" >> android/app/proguard-rules.pro
+          echo "-keep class * extends androidx.room.RoomDatabase" >> android/app/proguard-rules.pro
+          echo "-keep @androidx.room.Entity class *" >> android/app/proguard-rules.pro
+          echo "-dontwarn androidx.work.**" >> android/app/proguard-rules.pro
+          echo "-keep class com.google.android.exoplayer2.** { *; }" >> android/app/proguard-rules.pro
+          echo "-keep class androidx.media3.** { *; }" >> android/app/proguard-rules.pro
+          echo "-keep class com.jhomlala.better_player.** { *; }" >> android/app/proguard-rules.pro
+          sed -i 's/release {/release { proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro");/' android/app/build.gradle.kts
       - name: Build APK universel
         run: flutter build apk --release
       - uses: actions/upload-artifact@v4
