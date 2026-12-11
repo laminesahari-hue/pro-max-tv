@@ -52,7 +52,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   BetterPlayerController? _controller;
 
   final _focus = FocusNode();
-  Timer? _hide, _save, _retryTimer, _zapDebounce;
+  Timer? _hide, _save, _retryTimer, _zapDebounce, _stallTimer;
+  
 
   late List<Item> _allChannels;
   List<Cat> _cats = [];
@@ -172,42 +173,58 @@ class _PlayerScreenState extends State<PlayerScreen> {
       useAsmsSubtitles: false,
       useAsmsTracks: false,
       bufferingConfiguration: const BetterPlayerBufferingConfiguration(
-        minBufferMs: 5000,
-        maxBufferMs: 15000,
+        minBufferMs: 8000,
+        maxBufferMs: 30000,
         bufferForPlaybackMs: 1500,
-        bufferForPlaybackAfterRebufferMs: 2500,
+        bufferForPlaybackAfterRebufferMs: 3000,
       ),
       headers: const {
         'User-Agent': 'VLC/3.0.18 LibVLC/3.0.18',
         'Connection': 'keep-alive',
       },
     );
-    
 
     final ctrl = BetterPlayerController(
       BetterPlayerConfiguration(
         autoPlay: true,
         startAt: start,
         fit: _fits[_fit],
+        allowedScreenSleep: false,
+        handleLifecycle: true,
         controlsConfiguration: const BetterPlayerControlsConfiguration(
           showControls: false,
         ),
         eventListener: (event) {
           if (!mounted || gen != _gen) return;
-          if (event.betterPlayerEventType == BetterPlayerEventType.exception &&
-              _error == null) {
+          final type = event.betterPlayerEventType;
+          if (type == BetterPlayerEventType.exception && _error == null) {
+            _stallTimer?.cancel();
             _handlePlayerError('Erreur de lecture du flux');
-          } else if (event.betterPlayerEventType ==
-              BetterPlayerEventType.bufferingStart) {
+          } else if (type == BetterPlayerEventType.bufferingStart) {
             setState(() => _buffering = true);
-          } else if (event.betterPlayerEventType ==
-                  BetterPlayerEventType.bufferingEnd ||
-              event.betterPlayerEventType == BetterPlayerEventType.play) {
+            _stallTimer?.cancel();
+            if (_live) {
+              _stallTimer = Timer(const Duration(seconds: 8), () {
+                if (mounted && gen == _gen && _buffering) {
+                  _openCurrent();
+                }
+              });
+            }
+          } else if (type == BetterPlayerEventType.bufferingEnd ||
+              type == BetterPlayerEventType.play ||
+              type == BetterPlayerEventType.initialized) {
+            _stallTimer?.cancel();
             _retries = 0;
             setState(() => _buffering = false);
+            if (_live && !(_controller?.isPlaying() ?? true)) {
+              _controller?.play();
+            }
+          } else if (type == BetterPlayerEventType.pause && _live && _buffering) {
+            _controller?.play();
           }
         },
       ),
+      
       betterPlayerDataSource: dataSource,
     );
 
@@ -340,6 +357,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _save?.cancel();
     _retryTimer?.cancel();
     _zapDebounce?.cancel();
+    _stallTimer?.cancel();
     _controller?.dispose();
     _focus.dispose();
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
