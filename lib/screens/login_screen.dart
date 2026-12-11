@@ -1,3 +1,4 @@
+import '../free_tv_screen.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -461,9 +462,38 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
-            child: _showManual
-                ? _buildManualForm(context)
-                : _buildIboActivationCard(context),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _showManual
+                    ? _buildManualForm(context)
+                    : _buildIboActivationCard(context),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Color(0xFFE50914), width: 1.5),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    icon: const Icon(Icons.live_tv, color: Color(0xFFE50914)),
+                    label: const Text(
+                      'Chaînes Gratuites (Algérie, MBC, France, Sports)',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const FreeTvScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
