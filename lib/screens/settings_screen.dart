@@ -26,18 +26,13 @@ class _SettingsPageState extends State<SettingsPage> {
     ),
     (
       icon: Icons.live_tv_rounded,
-      title: 'Live TV',
-      subtitle: 'Démarrage, zapping rapide et format de flux'
-    ),
-    (
-      icon: Icons.play_circle_outline_rounded,
-      title: 'Lecture',
-      subtitle: 'Décodage matériel, tampon et format image'
+      title: 'Live TV & Lecture',
+      subtitle: 'Format de flux, lecteur vidéo, reconnexion et tampon'
     ),
     (
       icon: Icons.dashboard_customize_rounded,
       title: 'Apparence',
-      subtitle: 'Onglets affichés, limites catalogue et thème'
+      subtitle: 'Onglets affichés, contenu adulte et limites catalogue'
     ),
     (
       icon: Icons.settings_remote_rounded,
@@ -80,7 +75,7 @@ class _SettingsPageState extends State<SettingsPage> {
         final v = await showDialog<T>(
           context: context,
           builder: (ctx) => SimpleDialog(
-            backgroundColor: const Color(0xFF1A1A1A),
+            backgroundColor: const Color(0xFF131826),
             title: Text(title),
             children: [
               for (final e in opts.entries)
@@ -146,7 +141,7 @@ class _SettingsPageState extends State<SettingsPage> {
               },
               'daily'),
         ];
-      case 1: // Live TV
+      case 1: // Live TV & Lecture
         return [
           _choice<String>(
               'start_tab',
@@ -157,33 +152,35 @@ class _SettingsPageState extends State<SettingsPage> {
                 'last': 'Reprendre la dernière chaîne',
               },
               'home'),
-          _sw('fast_zap', 'Zapping rapide', 'Démarrage plus rapide des chaînes'),
           _choice<String>(
               'live_ext',
               'Format des chaînes (Xtream)',
               const {
-                'ts': 'MPEG-TS (.ts) - recommandé Android TV',
-                'm3u8': 'HLS (.m3u8)',
+                'm3u8': 'HLS (.m3u8) - Recommandé',
+                'ts': 'MPEG-TS (.ts)',
               },
-              'ts'),
-        ];
-      case 2: // Lecture
-        return [
-          _sw('hwdec', 'Décodage matériel',
+              'm3u8'),
+          _choice<String>(
+              'default_player',
+              'Lecteur vidéo',
+              const {
+                'internal': 'Interne (ExoPlayer - Recommandé)',
+                'external': 'Externe (VLC / MX Player)',
+              },
+              'internal'),
+          _sw('auto_reconnect', 'Reconnexion automatique',
+              'Relance le flux si la connexion se coupe'),
+          _sw('hwdec', 'Décodage matériel (HW)',
               "Plus fluide sur Android TV, désactive-le si l'image bug"),
-          _sw('abr', 'Qualité adaptative',
-              'Baisse ou remonte la qualité selon la connexion'),
           _choice<int>(
               'buffer',
               'Taille du tampon',
               const {
                 0: 'Court (zapping rapide)',
-                1: 'Normal',
+                1: 'Normal (Anti-coupure)',
                 2: 'Long (FHD / 4K ou connexion instable)',
               },
               1),
-          _sw('auto_reconnect', 'Reconnexion automatique',
-              'Relance automatiquement la chaîne si le flux coupe ou se fige'),
           _choice<int>(
               'fit',
               "Format de l'image par défaut",
@@ -194,14 +191,6 @@ class _SettingsPageState extends State<SettingsPage> {
               },
               0),
           _choice<int>(
-              'seek_step',
-              'Saut avant / arrière',
-              const {
-                10: '10 secondes',
-                30: '30 secondes',
-              },
-              10),
-          _choice<int>(
               'overlay_secs',
               'Masquage des commandes',
               const {
@@ -210,10 +199,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 10: 'Après 10 secondes',
               },
               6),
-          _sw('resume', 'Reprendre la lecture',
+          _sw('resume', 'Reprendre la lecture VOD',
               "Reprend les films et épisodes où tu t'es arrêté"),
         ];
-      case 3: // Apparence
+              case 2: // Apparence
         return [
           _sw('show_live', 'Live TV', 'Afficher les onglets Live et Guide'),
           _sw('show_vod', 'Films', "Afficher l'onglet Films"),
@@ -233,19 +222,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 0: 'Tout charger (peut ralentir)',
               },
               1000),
-          _choice<int>(
-              'accent',
-              'Couleur du thème',
-              const {
-                0: 'Rouge Netflix',
-                1: 'Bleu',
-                2: 'Vert',
-                3: 'Orange',
-                4: 'Violet',
-              },
-              0),
         ];
-      case 4: // Télécommande
+      case 3: // Télécommande
         return [
           _link(
               Icons.settings_remote_rounded,
@@ -253,7 +231,7 @@ class _SettingsPageState extends State<SettingsPage> {
               'Personnaliser les boutons OK, Flèches et appuis longs',
               const RemoteSettingsScreen()),
         ];
-      case 5: // Données & Cache
+      case 4: // Données & Cache
         return [
           _action(Icons.refresh_rounded, 'Vider le cache et recharger',
               'Actualise les chaînes, films et séries', () async {
@@ -271,7 +249,7 @@ class _SettingsPageState extends State<SettingsPage> {
               'Supprime toutes vos chaînes et vidéos favorites',
               st.clearFavorites, 'Favoris effacés'),
         ];
-      case 6: // Compte & À propos
+      case 5: // Compte & À propos
       default:
         return [
           FutureBuilder<Map<String, String>>(
@@ -290,12 +268,12 @@ class _SettingsPageState extends State<SettingsPage> {
                     Container(
                       margin: const EdgeInsets.only(bottom: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF161616),
+                        color: const Color(0xFF131826),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: Colors.white10),
                       ),
                       child: ListTile(
-                                                title: Text(e.key,
+                        title: Text(e.key,
                             style: const TextStyle(
                                 color: Colors.white70, fontSize: 13)),
                         subtitle: Text(e.value,
@@ -312,15 +290,15 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 8),
           Container(
             decoration: BoxDecoration(
-              color: const Color(0xFF161616),
+              color: const Color(0xFF131826),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: Colors.white10),
             ),
             child: const ListTile(
-              leading: Icon(Icons.tv_rounded, color: Color(0xFFE50914)),
+              leading: Icon(Icons.tv_rounded, color: Color(0xFF2D6BFF)),
               title: Text('MYTVMAX PRO',
                   style: TextStyle(fontWeight: FontWeight.w900)),
-              subtitle: Text('Version 1.2.0 • Interface TV Style TiviMate'),
+              subtitle: Text('Version 2.0 • Interface Bleu Électrique'),
             ),
           ),
         ];
@@ -366,11 +344,10 @@ class _SettingsPageState extends State<SettingsPage> {
 
         return Row(
           children: [
-            // Colonne de gauche : Catégories style TiviMate
             Container(
               width: 280,
               decoration: const BoxDecoration(
-                color: Color(0xFF101010),
+                color: Color(0xFF0D111C),
                 border: Border(right: BorderSide(color: Colors.white10)),
               ),
               child: ListView.builder(
@@ -456,8 +433,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 },
               ),
             ),
-
-            // Panneau de droite : Réglages de la catégorie sélectionnée
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,11 +441,11 @@ class _SettingsPageState extends State<SettingsPage> {
                     width: double.infinity,
                     padding: const EdgeInsets.fromLTRB(28, 20, 28, 16),
                     decoration: const BoxDecoration(
-                      color: Color(0xFF0E0E0E),
+                      color: Color(0xFF0A0D16),
                       border: Border(bottom: BorderSide(color: Colors.white10)),
                     ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                                            crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           current.title.toUpperCase(),
