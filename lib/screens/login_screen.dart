@@ -172,13 +172,14 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     return h.isEmpty ? 'Ma source' : h;
   }
 
-    Future<void> _completeSave(Profile p) async {
+      Future<void> _completeSave(Profile p) async {
     widget.onSave(p);
     if (!mounted) return;
     if (!widget.first) {
-      Navigator.of(context).pop();
+      Navigator.of(context).popUntil((route) => route.isFirst);
     }
-    }
+      }
+  
   
 
   Future<void> _submit() async {
