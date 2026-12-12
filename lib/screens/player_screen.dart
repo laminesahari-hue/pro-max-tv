@@ -9,8 +9,8 @@ import 'package:flutter/services.dart';
 import '../core/models.dart';
 import '../core/scope.dart';
 import '../data/catalog_repository.dart';
+const _kNeon = Color(0xFF2D6BFF);
 
-const _kNeon = Color(0xFFE50914);
 
 String _fmt(Duration d) {
   String t(int n) => n.toString().padLeft(2, '0');
