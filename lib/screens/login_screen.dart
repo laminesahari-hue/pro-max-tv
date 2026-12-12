@@ -147,7 +147,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
           await buildSource(p).validate();
           await box.put('last_updated_at', updatedAt);
           _pollTimer?.cancel();
-          if (mounted) _completeSave(p);
+          if (mounted) await _completeSave(p);
           return;
         } else if (!silent && mounted) {
           setState(() => _error = 'En attente de l’envoi depuis le site web...');
@@ -172,17 +172,14 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     return h.isEmpty ? 'Ma source' : h;
   }
 
-  void _completeSave(Profile p) {
-    widget.onSave(p);
+    Future<void> _completeSave(Profile p) async {
+    await widget.onSave(p);
     if (!mounted) return;
-    if (widget.first) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const Shell()),
-      );
-    } else {
+    if (!widget.first) {
       Navigator.of(context).pop();
     }
-  }
+    }
+  
 
   Future<void> _submit() async {
     final mac = _mac.trim().toUpperCase();
@@ -220,7 +217,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     });
     try {
       await buildSource(p).validate();
-      _completeSave(p);
+      await _completeSave(p);
     } catch (e) {
       if (mounted) {
         setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
