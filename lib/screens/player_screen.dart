@@ -68,6 +68,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _buffering = true;
   String? _error;
   int _retries = 0;
+  bool _autoQuality = true;
 
   bool get _live => widget.channels != null;
   Item get _item => _live ? _allChannels[_idx] : widget.item!;
@@ -112,7 +113,59 @@ class _PlayerScreenState extends State<PlayerScreen> {
       });
     } catch (_) {}
   }
+  String _baseChannelName(String name) {
+    var s = name.toUpperCase();
+    s = s.replaceAll(RegExp(r'\b(AR|FR|EN|UK|US|UHD|4K|FHD|HD|SD|LOW|HEVC|H265|NM|VIP|BACKUP|POST)\b'), ' ');
+    s = s.replaceAll(RegExp(r'\b0+(\d+)\b'), r'$1');
+    s = s.replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    return s;
+  }
 
+  String _qualityLabel(String name) {
+    final u = name.toUpperCase();
+    if (u.contains('UHD') || u.contains('4K') || RegExp(r'\b0[1-9]\b').hasMatch(u)) return 'UHD / 4K';
+    if (u.contains('FHD')) return 'FHD';
+    if (u.contains('LOW') || u.contains('POST') || name.contains('ضعيف')) return 'Low';
+    if (u.contains('SD')) return 'SD';
+    return 'HD';
+  }
+
+  Map<String, int> _findQualityVariants() {
+    if (!_live || _allChannels.isEmpty) return {};
+    final base = _baseChannelName(_item.name);
+    if (base.isEmpty) return {};
+
+    final variants = <String, int>{};
+    for (int i = 0; i < _allChannels.length; i++) {
+      final ch = _allChannels[i];
+      if (_baseChannelName(ch.name) == base) {
+        final q = _qualityLabel(ch.name);
+        variants.putIfAbsent(q, () => i);
+      }
+    }
+    const order = ['Low', 'SD', 'HD', 'FHD', 'UHD / 4K'];
+    final sorted = <String, int>{};
+    for (final key in order) {
+      if (variants.containsKey(key)) sorted[key] = variants[key]!;
+    }
+    return sorted;
+  }
+
+  void _downgradeQualityIfPossible() {
+    final variants = _findQualityVariants();
+    if (variants.length <= 1) return;
+    final keys = variants.keys.toList();
+    final curQ = _qualityLabel(_item.name);
+    final pos = keys.indexOf(curQ);
+    if (pos > 0) {
+      final lowerIdx = variants[keys[pos - 1]]!;
+      if (lowerIdx != _idx && mounted) {
+        setState(() => _idx = lowerIdx);
+        _openCurrent();
+      }
+    }
+  }
+  
   Future<void> _openCurrent() async {
     final st = app.store;
     final gen = ++_gen;
@@ -203,13 +256,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
           } else if (type == BetterPlayerEventType.bufferingStart) {
             setState(() => _buffering = true);
             _stallTimer?.cancel();
-            if (_live) {
-              _stallTimer = Timer(const Duration(seconds: 8), () {
+                        if (_live) {
+              _stallTimer = Timer(const Duration(seconds: 6), () {
                 if (mounted && gen == _gen && _buffering) {
-                  _openCurrent();
+                  if (_autoQuality && _findQualityVariants().length > 1) {
+                    _downgradeQualityIfPossible();
+                  } else {
+                    _openCurrent();
+                  }
                 }
               });
-            }
+                        }
+            
           } else if (type == BetterPlayerEventType.bufferingEnd ||
               type == BetterPlayerEventType.play ||
               type == BetterPlayerEventType.initialized) {
@@ -482,6 +540,69 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     style: TextStyle(color: Colors.white),
                   ),
                 ),
+                            if (_live && _findQualityVariants().length > 1)
+                TextButton.icon(
+                  onPressed: () {
+                    final variants = _findQualityVariants();
+                    _hide?.cancel();
+                    showDialog(
+                      context: context,
+                      builder: (ctx) => SimpleDialog(
+                        backgroundColor: const Color(0xFF131826),
+                        title: const Text('Qualité vidéo',
+                            style: TextStyle(color: Colors.white)),
+                        children: [
+                          ListTile(
+                            leading: Icon(
+                              _autoQuality
+                                  ? Icons.radio_button_checked
+                                  : Icons.radio_button_off,
+                              color: _kNeon,
+                            ),
+                            title: Text(
+                              'Auto (${_qualityLabel(_item.name)})',
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                            onTap: () {
+                              setState(() => _autoQuality = true);
+                              Navigator.pop(ctx);
+                              _bumpControls();
+                            },
+                          ),
+                          for (final entry in variants.entries)
+                            ListTile(
+                              leading: Icon(
+                                (!_autoQuality && entry.value == _idx)
+                                    ? Icons.radio_button_checked
+                                    : Icons.radio_button_off,
+                                color: _kNeon,
+                              ),
+                              title: Text(
+                                entry.key,
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                              onTap: () {
+                                Navigator.pop(ctx);
+                                setState(() {
+                                  _autoQuality = false;
+                                  _idx = entry.value;
+                                });
+                                _openCurrent();
+                              },
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.hd_outlined, color: Colors.white),
+                  label: Text(
+                    _autoQuality
+                        ? 'Auto (${_qualityLabel(_item.name)})'
+                        : _qualityLabel(_item.name),
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ),
+              
               TextButton(
                 onPressed: () {
                   setState(() => _fit = (_fit + 1) % _fits.length);
