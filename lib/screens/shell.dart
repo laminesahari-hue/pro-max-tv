@@ -10,7 +10,6 @@ import 'search_screen.dart';
 import 'settings_screen.dart';
 import '../free_tv_screen.dart';
 
-
 class _Tab {
   final String label;
   final Widget page;
@@ -60,9 +59,9 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final st = app.store;
-    const netflixRed = Color(0xFFE50914);
-        
-    
+    const electricBlue = Color(0xFF2D6BFF);
+    const bgDark = Color(0xFF0A0D16);
+
     return ValueListenableBuilder(
       valueListenable: st.settings.listenable(),
       builder: (_, __, ___) {
@@ -71,8 +70,8 @@ class _ShellState extends State<Shell> {
           if (st.get('show_live', true))
             _Tab('TV Live', const BrowsePage(kind: Kind.live)),
           if (st.get('show_live', true))
-          _Tab('TV Gratuite', const FreeTvScreen()),
-            _Tab('Guide', const GuidePage()),
+            _Tab('TV Gratuite', const FreeTvScreen()),
+          _Tab('Guide', const GuidePage()),
           if (st.get('show_vod', true) && app.api.hasVod)
             _Tab('Films', const BrowsePage(kind: Kind.vod)),
           if (st.get('show_series', true) && app.api.hasSeries)
@@ -98,7 +97,7 @@ class _ShellState extends State<Shell> {
         final topPad = MediaQuery.of(context).padding.top + 68;
 
         return Scaffold(
-          backgroundColor: const Color(0xFF0B0B0B),
+          backgroundColor: bgDark,
           body: Stack(
             children: [
               Positioned.fill(
@@ -112,22 +111,22 @@ class _ShellState extends State<Shell> {
                 left: 0,
                 right: 0,
                 child: Container(
-                  color: isHome ? Colors.transparent : const Color(0xFF0B0B0B),
+                  color: isHome ? Colors.transparent : bgDark,
                   child: SafeArea(
                     bottom: false,
                     child: _FloatingTopBar(
                       tabs: tabs,
                       selectedLabel: _sel,
-                      accent: netflixRed,
+                      accent: electricBlue,
                       opaque: !isHome,
                       onSelectLabel: (lbl) => setState(() => _sel = lbl),
                       onSearch: () => Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (_) => Scaffold(
-                            backgroundColor: const Color(0xFF0B0B0B),
+                            backgroundColor: bgDark,
                             appBar: AppBar(
-                              backgroundColor: const Color(0xFF0B0B0B),
+                              backgroundColor: bgDark,
                               title: const Text('Recherche'),
                             ),
                             body: const SearchPage(),
@@ -171,17 +170,19 @@ class _FloatingTopBar extends StatelessWidget {
       height: 68,
       padding: EdgeInsets.symmetric(horizontal: isWide ? 32 : 14),
       decoration: opaque
-          ? const BoxDecoration(
-              color: Color(0xFF0B0B0B),
-              border: Border(bottom: BorderSide(color: Colors.white10)),
+          ? BoxDecoration(
+              color: const Color(0xFF0A0D16),
+              border: Border(
+                bottom: BorderSide(color: accent.withOpacity(0.28), width: 1),
+              ),
             )
           : BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Colors.black.withOpacity(0.85),
-                  Colors.black.withOpacity(0.40),
+                  const Color(0xFF0A0D16).withOpacity(0.92),
+                  const Color(0xFF0A0D16).withOpacity(0.50),
                   Colors.transparent,
                 ],
               ),
@@ -192,18 +193,18 @@ class _FloatingTopBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
+              const Text(
                 'MYTVMAX',
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w900,
-                  color: accent,
-                  letterSpacing: 0.8,
+                  color: Colors.white,
+                  letterSpacing: 1.0,
                 ),
               ),
               const SizedBox(width: 7),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
                   color: accent,
                   borderRadius: BorderRadius.circular(5),
@@ -235,7 +236,7 @@ class _FloatingTopBar extends StatelessWidget {
                       accent: accent,
                       onTap: () => onSelectLabel(t.label),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                   ],
                 ],
               ),
@@ -286,24 +287,24 @@ class _NavTabPillState extends State<_NavTabPill> {
     return InkWell(
       onTap: widget.onTap,
       onFocusChange: (f) => setState(() => _focused = f),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(8),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: widget.selected
-              ? widget.accent.withOpacity(0.24)
+              ? widget.accent.withOpacity(0.20)
               : _focused
                   ? widget.accent.withOpacity(0.32)
                   : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: _focused
-                ? Colors.white
-                : widget.selected
-                    ? widget.accent
-                    : Colors.transparent,
-            width: 1.5,
+          borderRadius: BorderRadius.circular(8),
+          border: Border(
+            bottom: BorderSide(
+              color: (widget.selected || _focused)
+                  ? widget.accent
+                  : Colors.transparent,
+              width: 2.5,
+            ),
           ),
         ),
         child: Text(
@@ -311,9 +312,11 @@ class _NavTabPillState extends State<_NavTabPill> {
           style: TextStyle(
             fontSize: 15,
             fontWeight: (widget.selected || _focused)
-                ? FontWeight.w700
+                ? FontWeight.w800
                 : FontWeight.w500,
-            color: (widget.selected || _focused) ? Colors.white : Colors.white70,
+            color: (widget.selected || _focused)
+                ? Colors.white
+                : Colors.white70,
           ),
         ),
       ),
@@ -325,7 +328,7 @@ class _CircleActionBtn extends StatefulWidget {
   final IconData icon;
   final Color accent;
   final bool selected;
-  final VoidCallback onTap;
+    final VoidCallback onTap;
 
   const _CircleActionBtn({
     required this.icon,
@@ -335,7 +338,7 @@ class _CircleActionBtn extends StatefulWidget {
   });
 
   @override
-    State<_CircleActionBtn> createState() => _CircleActionBtnState();
+  State<_CircleActionBtn> createState() => _CircleActionBtnState();
 }
 
 class _CircleActionBtnState extends State<_CircleActionBtn> {
@@ -346,24 +349,28 @@ class _CircleActionBtnState extends State<_CircleActionBtn> {
     return InkWell(
       onTap: widget.onTap,
       onFocusChange: (f) => setState(() => _focused = f),
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(10),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          shape: BoxShape.circle,
+          borderRadius: BorderRadius.circular(10),
           color: widget.selected
               ? widget.accent.withOpacity(0.28)
-              : Colors.white.withOpacity(0.14),
+              : const Color(0xFF131826),
           border: Border.all(
             color: (_focused || widget.selected)
                 ? widget.accent
-                : Colors.white24,
+                : Colors.white12,
             width: 1.5,
           ),
         ),
-        child: Icon(widget.icon, color: Colors.white, size: 20),
+        child: Icon(
+          widget.icon,
+          color: (_focused || widget.selected) ? Colors.white : Colors.white70,
+          size: 20,
+        ),
       ),
     );
   }
