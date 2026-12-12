@@ -173,7 +173,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
   }
 
     Future<void> _completeSave(Profile p) async {
-    await widget.onSave(p);
+    widget.onSave(p);
     if (!mounted) return;
     if (!widget.first) {
       Navigator.of(context).pop();
