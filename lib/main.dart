@@ -87,10 +87,9 @@ class _ProMaxAppState extends State<ProMaxApp> {
       });
     }
   }
-
   @override
   Widget build(BuildContext context) {
-    const netflixRed = Color(0xFFE50914);
+    const electricBlue = Color(0xFF2D6BFF);
     final mainScreen =
         (_profile == null || _api == null || _repo == null || _epg == null)
             ? ProfileFormScreen(first: true, onSave: _add)
@@ -113,17 +112,19 @@ class _ProMaxAppState extends State<ProMaxApp> {
         darkTheme: ThemeData(
           brightness: Brightness.dark,
           useMaterial3: true,
-          scaffoldBackgroundColor: const Color(0xFF0B0B0B),
+          scaffoldBackgroundColor: const Color(0xFF0A0D16),
           colorScheme: ColorScheme.fromSeed(
-            seedColor: netflixRed,
+            seedColor: electricBlue,
             brightness: Brightness.dark,
-            primary: netflixRed,
-            secondary: netflixRed,
-            surface: const Color(0xFF141414),
+            primary: electricBlue,
+            secondary: const Color(0xFF60A5FA),
+            surface: const Color(0xFF131826),
           ),
-          focusColor: netflixRed.withOpacity(0.32),
-          hoverColor: netflixRed.withOpacity(0.16),
+          focusColor: electricBlue.withOpacity(0.35),
+          hoverColor: electricBlue.withOpacity(0.18),
         ),
+        
+  
         builder: (context, child) {
           if (_profile == null || _api == null || _repo == null || _epg == null) {
             return child!;
