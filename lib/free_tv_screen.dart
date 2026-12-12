@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:better_player_plus/better_player_plus.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -131,11 +132,25 @@ class _FreePlayerPageState extends State<FreePlayerPage> {
   String _qualityMode = "Auto";
   bool _error = false;
   bool _showOverlay = true;
+  Timer? _hideTimer;
 
   @override
   void initState() {
     super.initState();
     _setupPlayer();
+    _startHideTimer();
+  }
+
+  void _startHideTimer() {
+    _hideTimer?.cancel();
+    _hideTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _showOverlay = false);
+    });
+  }
+
+  void _toggleOverlay() {
+    setState(() => _showOverlay = !_showOverlay);
+    if (_showOverlay) _startHideTimer();
   }
 
   void _setupPlayer() {
@@ -146,9 +161,10 @@ class _FreePlayerPageState extends State<FreePlayerPage> {
         fit: BoxFit.contain,
         allowedScreenSleep: false,
         controlsConfiguration: const BetterPlayerControlsConfiguration(
-          enableQualities: true,
+          enableQualities: false,
           enablePlaybackSpeed: false,
           enableFullscreen: false,
+          showControls: false,
         ),
         eventListener: (event) {
           if (!mounted) return;
@@ -174,6 +190,7 @@ class _FreePlayerPageState extends State<FreePlayerPage> {
 
   void _setQuality(String mode) {
     setState(() => _qualityMode = mode);
+    _startHideTimer();
     final tracks = _controller.betterPlayerAsmsTracks
         .where((t) => (t.height ?? 0) > 0)
         .toList()
@@ -192,6 +209,7 @@ class _FreePlayerPageState extends State<FreePlayerPage> {
 
   @override
   void dispose() {
+    _hideTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -200,77 +218,86 @@ class _FreePlayerPageState extends State<FreePlayerPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: GestureDetector(
-        onTap: () => setState(() => _showOverlay = !_showOverlay),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            _error
-                ? Center(
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        _controller.dispose();
-                        _setupPlayer();
-                      },
-                      icon: const Icon(Icons.refresh),
-                      label: const Text("Flux hors ligne - Réessayer"),
+      body: Focus(
+        autofocus: true,
+        onKeyEvent: (node, event) {
+          if (!_showOverlay) {
+            setState(() => _showOverlay = true);
+          }
+          _startHideTimer();
+          return KeyEventResult.ignored;
+        },
+        child: GestureDetector(
+          onTap: _toggleOverlay,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _error
+                  ? Center(
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          _controller.dispose();
+                          _setupPlayer();
+                        },
+                        icon: const Icon(Icons.refresh),
+                        label: const Text("Flux hors ligne - Réessayer"),
+                      ),
+                    )
+                  : BetterPlayer(controller: _controller),
+              if (_showOverlay)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.black87, Colors.transparent],
+                      ),
                     ),
-                  )
-                : BetterPlayer(controller: _controller),
-            if (_showOverlay)
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.black87, Colors.transparent],
-                    ),
-                  ),
-                  child: SafeArea(
-                    child: Row(
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.arrow_back, color: Colors.white),
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                        Expanded(
-                          child: Text(
-                            widget.channel.name,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            overflow: TextOverflow.ellipsis,
+                    child: SafeArea(
+                      child: Row(
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.arrow_back, color: Colors.white),
+                            onPressed: () => Navigator.pop(context),
                           ),
-                        ),
-                        ...["Auto", "Low", "SD", "HD"].map((mode) {
-                          return Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: ChoiceChip(
-                              label: Text(mode),
-                              selected: _qualityMode == mode,
-                              selectedColor: const Color(0xFFE50914),
-                              onSelected: (_) => _setQuality(mode),
+                          Expanded(
+                            child: Text(
+                              widget.channel.name,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          );
-                        }),
-                      ],
+                          ),
+                          ...["Auto", "Low", "SD", "HD"].map((mode) {
+                            return Padding(
+                              padding: const EdgeInsets.only(left: 6),
+                              child: ChoiceChip(
+                                label: Text(mode),
+                                selected: _qualityMode == mode,
+                                selectedColor: const Color(0xFFE50914),
+                                onSelected: (_) => _setQuality(mode),
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-
-  
+                        
