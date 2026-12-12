@@ -8,6 +8,8 @@ import 'guide_screen.dart';
 import 'home_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
+import '../free_tv_screen.dart';
+
 
 class _Tab {
   final String label;
@@ -59,7 +61,8 @@ class _ShellState extends State<Shell> {
     final app = AppScope.of(context);
     final st = app.store;
     const netflixRed = Color(0xFFE50914);
-
+        
+    
     return ValueListenableBuilder(
       valueListenable: st.settings.listenable(),
       builder: (_, __, ___) {
@@ -68,6 +71,7 @@ class _ShellState extends State<Shell> {
           if (st.get('show_live', true))
             _Tab('TV Live', const BrowsePage(kind: Kind.live)),
           if (st.get('show_live', true))
+          _Tab('TV Gratuite', const FreeTvScreen()),
             _Tab('Guide', const GuidePage()),
           if (st.get('show_vod', true) && app.api.hasVod)
             _Tab('Films', const BrowsePage(kind: Kind.vod)),
