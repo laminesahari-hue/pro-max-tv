@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../core/models.dart';
 import '../core/scope.dart';
@@ -27,6 +28,7 @@ class _ShellState extends State<Shell> {
   static bool _auto = false;
   late String _sel;
   bool _initialized = false;
+  DateTime? _lastBack;
 
   @override
   void didChangeDependencies() {
@@ -96,8 +98,31 @@ class _ShellState extends State<Shell> {
         final isHome = !isSettings && tabs[i].label == 'Accueil';
         final topPad = MediaQuery.of(context).padding.top + 68;
 
-        return Scaffold(
-          backgroundColor: bgDark,
+                return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            if (_sel != 'Accueil') {
+              setState(() => _sel = 'Accueil');
+              return;
+            }
+            final now = DateTime.now();
+            if (_lastBack == null ||
+                now.difference(_lastBack!) > const Duration(seconds: 2)) {
+              _lastBack = now;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Appuyez encore sur Retour pour quitter'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            } else {
+              SystemNavigator.pop();
+            }
+          },
+          child: Scaffold(
+            backgroundColor: bgDark,
+            
           body: Stack(
             children: [
               Positioned.fill(
