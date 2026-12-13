@@ -84,7 +84,8 @@ class _BrowsePageState extends State<BrowsePage> {
 
   void _prefetchEpg(Item ch) {
     final key = ch.id.toString();
-    if (_epgCache.containsKey(key) || _epgPending.containsKey(key)) return;
+     if (_epgCache.containsKey(key) || _epgPending.contains(key)) return;
+    
     _epgPending.add(key);
     app.epg.forChannel(ch, limit: 2).then((list) {
       _epgPending.remove(key);
