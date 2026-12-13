@@ -1041,15 +1041,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     ),
                   ],
                 ),
-                VideoProgressIndicator(
-                  vp,
-                  allowScrubbing: true,
-                  colors: VideoProgressColors(
-                    playedColor: _kNeon,
-                    bufferedColor: Colors.white38,
-                    backgroundColor: Colors.white12,
-                  ),
+                                Slider(
+                  activeColor: _kNeon,
+                  inactiveColor: Colors.white24,
+                  value: vp.value.position.inMilliseconds
+                      .clamp(0, vp.value.duration?.inMilliseconds ?? 1)
+                      .toDouble(),
+                  max: (vp.value.duration?.inMilliseconds ?? 1)
+                      .clamp(1, 999999999)
+                      .toDouble(),
+                  onChanged: (v) {
+                    ctrl?.seekTo(Duration(milliseconds: v.toInt()));
+                    _bumpControls();
+                  },
                 ),
+                
               ],
             ),
         ],
