@@ -44,7 +44,7 @@ class _SettingsPageState extends State<SettingsPage> {
       title: 'Données & Cache',
       subtitle: 'Vider le cache, historique et favoris'
     ),
-    (
+    
           (
       icon: Icons.person_rounded,
       title: 'Compte',
