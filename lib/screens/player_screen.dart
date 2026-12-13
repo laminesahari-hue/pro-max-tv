@@ -53,6 +53,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   final _focus = FocusNode();
   Timer? _hide, _save, _retryTimer, _zapDebounce, _stallTimer;
+    Timer? _numTimer;
+  String _numBuf = '';
+  int? _lastIdx;
+  DateTime? _lastOkTap;
   
 
   late List<Item> _allChannels;
@@ -340,6 +344,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _zap(int delta) {
     if (!_live || _allChannels.isEmpty) return;
     setState(() {
+      _lastIdx = _idx;
       _idx = (_idx + delta + _allChannels.length) % _allChannels.length;
       _show = true;
     });
@@ -354,9 +359,115 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (mounted && !_chanList) setState(() => _show = false);
     });
   }
-    KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+      void _runRemoteAction(String action) {
+    final st = app.store;
+    switch (action) {
+      case 'show_info':
+        setState(() => _show = true);
+        _bumpControls();
+        break;
+      case 'info_then_epg':
+        final now = DateTime.now();
+        if (_show &&
+            _lastOkTap != null &&
+            now.difference(_lastOkTap!) < const Duration(seconds: 3)) {
+          setState(() {
+            _chanList = true;
+            _show = false;
+          });
+        } else {
+          _lastOkTap = now;
+          setState(() => _show = true);
+          _bumpControls();
+        }
+        break;
+      case 'channel_list':
+      case 'channel_list_then_folders':
+      case 'folder_list':
+        if (_live) {
+          setState(() {
+            _chanList = true;
+            _show = false;
+          });
+        }
+        break;
+      case 'last_channel':
+        if (_live && _lastIdx != null && _lastIdx! < _allChannels.length) {
+          final prev = _idx;
+          setState(() => _idx = _lastIdx!);
+          _lastIdx = prev;
+          _openCurrent();
+        }
+        break;
+      case 'channel_up':
+        if (_live) _zap(1);
+        break;
+      case 'channel_down':
+        if (_live) _zap(-1);
+        break;
+      case 'toggle_controls':
+        setState(() => _show = !_show);
+        if (_show) _bumpControls();
+        break;
+      case 'play_pause':
+        if (_controller != null) {
+          final playing = _controller!.isPlaying() ?? false;
+          playing ? _controller!.pause() : _controller!.play();
+          setState(() => _show = true);
+          _bumpControls();
+        }
+        break;
+      case 'seek_back':
+      case 'seek_forward':
+        if (!_live && _controller != null) {
+          final vp = _controller!.videoPlayerController;
+          if (vp != null && vp.value.initialized) {
+            final step = st.get<int>('seek_step', 10) * 1000;
+            final delta = action == 'seek_forward' ? step : -step;
+            final target = (vp.value.position.inMilliseconds + delta)
+                .clamp(0, vp.value.duration?.inMilliseconds ?? 0);
+            _controller!.seekTo(Duration(milliseconds: target));
+            setState(() => _show = true);
+            _bumpControls();
+          }
+        }
+        break;
+      case 'aspect_ratio':
+        setState(() => _fit = (_fit + 1) % _fits.length);
+        st.set('fit', _fit);
+        _controller?.setOverriddenFit(_fits[_fit]);
+        setState(() => _show = true);
+        _bumpControls();
+        break;
+      case 'exit_player':
+        Navigator.of(context).maybePop();
+        break;
+    }
+  }
+
+  void _onDigit(String digit) {
+    if (!_live || _allChannels.isEmpty) return;
+    _numTimer?.cancel();
+    setState(() {
+      if (_numBuf.length >= 4) _numBuf = '';
+      _numBuf += digit;
+      _show = true;
+    });
+    _numTimer = Timer(const Duration(milliseconds: 1400), () {
+      final n = int.tryParse(_numBuf);
+      setState(() => _numBuf = '');
+      if (n != null && n >= 1 && n <= _allChannels.length) {
+        _lastIdx = _idx;
+        setState(() => _idx = n - 1);
+        _openCurrent();
+      }
+    });
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final k = event.logicalKey;
+    final st = app.store;
 
     if (k == LogicalKeyboardKey.escape ||
         k == LogicalKeyboardKey.goBack ||
@@ -373,40 +484,68 @@ class _PlayerScreenState extends State<PlayerScreen> {
       return KeyEventResult.handled;
     }
 
-    if (!_chanList) {
-      if (k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.channelUp) {
-        if (_live) _zap(1);
-        return KeyEventResult.handled;
-      }
-      if (k == LogicalKeyboardKey.arrowDown ||
-          k == LogicalKeyboardKey.channelDown) {
-        if (_live) _zap(-1);
-        return KeyEventResult.handled;
-      }
-      if (k == LogicalKeyboardKey.arrowLeft && _live) {
-        setState(() {
-          _chanList = true;
-          _show = false;
-        });
-        return KeyEventResult.handled;
-      }
-      if (k == LogicalKeyboardKey.select ||
-          k == LogicalKeyboardKey.enter ||
-          k == LogicalKeyboardKey.mediaPlayPause) {
-        if (!_show) {
-          setState(() => _show = true);
-          _bumpControls();
-        } else if (_controller != null) {
-          final playing = _controller!.isPlaying() ?? false;
-          playing ? _controller!.pause() : _controller!.play();
-          setState(() {});
-          _bumpControls();
-        }
-        return KeyEventResult.handled;
-      }
+    if (_chanList) return KeyEventResult.ignored;
+
+    final digits = <LogicalKeyboardKey, String>{
+      LogicalKeyboardKey.digit0: '0', LogicalKeyboardKey.numpad0: '0',
+      LogicalKeyboardKey.digit1: '1', LogicalKeyboardKey.numpad1: '1',
+      LogicalKeyboardKey.digit2: '2', LogicalKeyboardKey.numpad2: '2',
+      LogicalKeyboardKey.digit3: '3', LogicalKeyboardKey.numpad3: '3',
+      LogicalKeyboardKey.digit4: '4', LogicalKeyboardKey.numpad4: '4',
+      LogicalKeyboardKey.digit5: '5', LogicalKeyboardKey.numpad5: '5',
+      LogicalKeyboardKey.digit6: '6', LogicalKeyboardKey.numpad6: '6',
+      LogicalKeyboardKey.digit7: '7', LogicalKeyboardKey.numpad7: '7',
+      LogicalKeyboardKey.digit8: '8', LogicalKeyboardKey.numpad8: '8',
+      LogicalKeyboardKey.digit9: '9', LogicalKeyboardKey.numpad9: '9',
+    };
+    if (digits.containsKey(k)) {
+      _onDigit(digits[k]!);
+      return KeyEventResult.handled;
     }
+
+    if (k == LogicalKeyboardKey.channelUp) {
+      _runRemoteAction(st.get<String>('rc_ch_up', 'channel_up'));
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.channelDown) {
+      _runRemoteAction(st.get<String>('rc_ch_down', 'channel_down'));
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.arrowUp) {
+      _runRemoteAction(st.get<String>('rc_up', 'channel_up'));
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.arrowDown) {
+      _runRemoteAction(st.get<String>('rc_down', 'channel_down'));
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.arrowLeft) {
+      _runRemoteAction(
+          st.get<String>('rc_left', _live ? 'channel_list' : 'seek_back'));
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.arrowRight) {
+      _runRemoteAction(
+          st.get<String>('rc_right', _live ? 'last_channel' : 'seek_forward'));
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.select || k == LogicalKeyboardKey.enter) {
+      _runRemoteAction(
+          st.get<String>('rc_ok', _live ? 'info_then_epg' : 'play_pause'));
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.mediaPlayPause) {
+      _runRemoteAction('play_pause');
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.contextMenu || k == LogicalKeyboardKey.info) {
+      _runRemoteAction(st.get<String>('rc_menu', 'toggle_controls'));
+      return KeyEventResult.handled;
+    }
+
     return KeyEventResult.ignored;
   }
+  
 
   @override
   void dispose() {
@@ -415,6 +554,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _save?.cancel();
     _retryTimer?.cancel();
     _zapDebounce?.cancel();
+    _numTimer?.cancel();
     _stallTimer?.cancel();
     _controller?.dispose();
     _focus.dispose();
