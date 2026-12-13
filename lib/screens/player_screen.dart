@@ -621,66 +621,77 @@ class _PlayerScreenState extends State<PlayerScreen> {
     );
   }
   
+    String _hm(DateTime d) =>
+      '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
   Widget _buildOverlay(bool ready) {
     final ctrl = _controller;
     final vp = ctrl?.videoPlayerController;
     final isPlaying = ctrl?.isPlaying() ?? false;
+    final recents = _live ? app.store.recentLive() : const <Item>[];
+    final curProg = (_live && _progs.isNotEmpty) ? _progs.first : null;
+    double progRatio = 0.0;
+    if (curProg != null) {
+      final total = curProg.end.difference(curProg.start).inSeconds;
+      final elapsed = DateTime.now().difference(curProg.start).inSeconds;
+      if (total > 0) progRatio = (elapsed / total).clamp(0.0, 1.0);
+    }
 
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Colors.black87, Colors.transparent, Colors.black87],
+          colors: [
+            Color(0xCC0A0D16),
+            Colors.transparent,
+            Colors.transparent,
+            Color(0xEE0A0D16),
+          ],
         ),
       ),
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(24, 18, 24, 20),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
             children: [
               IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _live ? '${_idx + 1}. $_title' : _title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
+              const SizedBox(width: 8),
+              if (_numBuf.isNotEmpty)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: _kNeon,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'CH $_numBuf',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
                     ),
-                    if (_live && _progs.isNotEmpty)
-                      Text(
-                        _progs.first.title,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 14,
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
-              ),
+              const Spacer(),
               if (_live)
                 TextButton.icon(
                   onPressed: () => setState(() {
                     _chanList = true;
                     _show = false;
                   }),
-                  icon: const Icon(Icons.list, color: Colors.white),
+                  icon: const Icon(Icons.list_rounded, color: Colors.white),
                   label: const Text(
                     'Chaînes',
                     style: TextStyle(color: Colors.white),
                   ),
                 ),
-                            if (_live && _findQualityVariants().length > 1)
+              if (_live && _findQualityVariants().length > 1)
                 TextButton.icon(
                   onPressed: () {
                     final variants = _findQualityVariants();
@@ -742,74 +753,310 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     style: const TextStyle(color: Colors.white),
                   ),
                 ),
-              
-              TextButton(
+              TextButton.icon(
                 onPressed: () {
                   setState(() => _fit = (_fit + 1) % _fits.length);
                   app.store.set('fit', _fit);
-                  ctrl?.setOverriddenFit(_fits[_fit]);
+                  _controller?.setOverriddenFit(_fits[_fit]);
                   _bumpControls();
                 },
-                child: Text(
+                icon:
+                    const Icon(Icons.aspect_ratio_rounded, color: Colors.white),
+                label: Text(
                   _fitNames[_fit],
                   style: const TextStyle(color: Colors.white),
                 ),
               ),
             ],
           ),
-          if (ready)
-            Row(
-              children: [
-                IconButton(
-                  iconSize: 36,
-                  icon: Icon(
-                    isPlaying ? Icons.pause : Icons.play_arrow,
-                    color: Colors.white,
-                  ),
-                  onPressed: () {
-                    isPlaying ? ctrl?.pause() : ctrl?.play();
-                    setState(() {});
-                    _bumpControls();
-                  },
+          
+          if (_live)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xE6131826),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: _kNeon.withValues(alpha: 0.45),
+                  width: 1.5,
                 ),
-                if (!_live && vp != null && vp.value.initialized) ...[
-                                  
-                  Text(
-                    _fmt(vp.value.position),
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                  Expanded(
-                    child: Slider(
-                      activeColor: _kNeon,
-                      value: vp.value.position.inMilliseconds
-                          .toDouble()
-                          .clamp(
-                            0,
-                            (vp.value.duration?.inMilliseconds ?? 1)
-                                .toDouble()
-                                .clamp(1, double.infinity),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 68,
+                        height: 44,
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1D253A),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.white12),
+                        ),
+                        child: _item.image.isNotEmpty
+                            ? CachedNetworkImage(
+                                imageUrl: _item.image,
+                                fit: BoxFit.contain,
+                                errorWidget: (_, __, ___) => const Icon(
+                                    Icons.live_tv_rounded,
+                                    color: Colors.white70),
+                              )
+                            : const Icon(Icons.live_tv_rounded,
+                                color: Colors.white70),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: _kNeon,
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                  child: Text(
+                                    '${_idx + 1}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              curProg != null
+                                  ? '${_hm(curProg.start)} - ${_hm(curProg.end)}  •  ${curProg.title}'
+                                  : 'Diffusion en direct',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFF93C5FD),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (curProg != null) ...[
+                              const SizedBox(height: 6),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(3),
+                                child: LinearProgressIndicator(
+                                  value: progRatio,
+                                  minHeight: 3.5,
+                                  backgroundColor: Colors.white12,
+                                  valueColor: AlwaysStoppedAnimation(_kNeon),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: _kNeon.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: _kNeon),
+                        ),
+                        child: Text(
+                          _qualityLabel(_item.name),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w900,
                           ),
-                      max: (vp.value.duration?.inMilliseconds ?? 1)
-                          .toDouble()
-                          .clamp(1, double.infinity),
-                      onChanged: (v) {
-                        ctrl?.seekTo(Duration(milliseconds: v.round()));
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (recents.isNotEmpty) ...[
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 10),
+                      child: Divider(color: Colors.white10, height: 1),
+                    ),
+                    SizedBox(
+                      height: 44,
+                      child: Row(
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.history_rounded,
+                                  color: Colors.white60, size: 17),
+                              SizedBox(width: 6),
+                              Text(
+                                'Historique',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: recents.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(width: 8),
+                              itemBuilder: (_, i) {
+                                final r = recents[i];
+                                final targetIdx = _allChannels
+                                    .indexWhere((c) => c.id == r.id);
+                                return InkWell(
+                                  onTap: () {
+                                    if (targetIdx >= 0) {
+                                      _lastIdx = _idx;
+                                      setState(() => _idx = targetIdx);
+                                      _openCurrent();
+                                    }
+                                  },
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Builder(
+                                    builder: (ctx) {
+                                      final foc = Focus.of(ctx).hasFocus;
+                                      return AnimatedContainer(
+                                        duration:
+                                            const Duration(milliseconds: 120),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: foc
+                                              ? _kNeon
+                                              : const Color(0xFF1D253A),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: foc
+                                                ? Colors.white
+                                                : Colors.white12,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (r.image.isNotEmpty) ...[
+                                              CachedNetworkImage(
+                                                imageUrl: r.image,
+                                                width: 24,
+                                                height: 20,
+                                                fit: BoxFit.contain,
+                                                errorWidget: (_, __, ___) =>
+                                                    const Icon(Icons.tv,
+                                                        size: 16,
+                                                                                                                       color: Colors.white70),
+                                              ),
+                                              const SizedBox(width: 6),
+                                            ],
+                                            Text(
+                                              r.name,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            )
+          else if (ready && vp != null && vp.value.initialized)
+            Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      iconSize: 38,
+                      icon: const Icon(Icons.replay_10, color: Colors.white),
+                      onPressed: () {
+                        final pos =
+                            vp.value.position - const Duration(seconds: 10);
+                        ctrl?.seekTo(
+                            pos < Duration.zero ? Duration.zero : pos);
                         _bumpControls();
                       },
                     ),
+                    const SizedBox(width: 24),
+                    IconButton(
+                      iconSize: 54,
+                      icon: Icon(
+                        isPlaying
+                            ? Icons.pause_circle_filled
+                            : Icons.play_circle_filled,
+                        color: Colors.white,
+                      ),
+                      onPressed: () {
+                        isPlaying ? ctrl?.pause() : ctrl?.play();
+                        _bumpControls();
+                      },
+                    ),
+                    const SizedBox(width: 24),
+                    IconButton(
+                      iconSize: 38,
+                      icon: const Icon(Icons.forward_10, color: Colors.white),
+                      onPressed: () {
+                        final dur = vp.value.duration ?? Duration.zero;
+                        final pos =
+                            vp.value.position + const Duration(seconds: 10);
+                        ctrl?.seekTo(pos > dur ? dur : pos);
+                        _bumpControls();
+                      },
+                    ),
+                  ],
+                ),
+                VideoProgressIndicator(
+                  vp,
+                  allowScrubbing: true,
+                  colors: VideoProgressColors(
+                    playedColor: _kNeon,
+                    bufferedColor: Colors.white38,
+                    backgroundColor: Colors.white12,
                   ),
-                  Text(
-                    _fmt(vp.value.duration ?? Duration.zero),
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                ],
+                ),
               ],
             ),
         ],
       ),
     );
   }
-
+  
   Widget _buildChannelDrawer() {
     final filtered = _selectedCat == 'all'
         ? _allChannels
