@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Ligne cliquable (avec flèche >) compatible télécommande TV
+const _kElectricBlue = Color(0xFF2D6BFF);
+const _kCardBg = Color(0xFF131826);
+
+/// Ligne cliquable (avec flèche >) modernisée compatible télécommande TV
 class TvNavTile extends StatefulWidget {
   final IconData? icon;
   final String title;
@@ -33,7 +36,7 @@ class _TvNavTileState extends State<TvNavTile> {
       onKeyEvent: (_, event) {
         if (event is KeyDownEvent &&
             (event.logicalKey == LogicalKeyboardKey.select ||
-             event.logicalKey == LogicalKeyboardKey.enter)) {
+                event.logicalKey == LogicalKeyboardKey.enter)) {
           widget.onTap();
           return KeyEventResult.handled;
         }
@@ -41,40 +44,70 @@ class _TvNavTileState extends State<TvNavTile> {
       },
       child: InkWell(
         onTap: widget.onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          duration: const Duration(milliseconds: 140),
+          margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: _focused ? const Color(0xFF4ADE80).withOpacity(0.15) : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
+            color: _focused ? _kElectricBlue.withOpacity(0.22) : _kCardBg,
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: _focused ? const Color(0xFF4ADE80) : Colors.transparent,
-              width: 2,
+              color: _focused ? _kElectricBlue : Colors.white10,
+              width: _focused ? 2 : 1,
             ),
           ),
           child: Row(
             children: [
               if (widget.icon != null) ...[
-                Icon(widget.icon, color: _focused ? const Color(0xFF4ADE80) : Colors.white70, size: 22),
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: _focused
+                        ? _kElectricBlue
+                        : _kElectricBlue.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Icon(
+                    widget.icon,
+                    color: _focused ? Colors.white : const Color(0xFF60A5FA),
+                    size: 20,
+                  ),
+                ),
                 const SizedBox(width: 14),
               ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(widget.title,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.white)),
+                    Text(
+                      widget.title,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
                     if (widget.subtitle != null) ...[
                       const SizedBox(height: 3),
-                      Text(widget.subtitle!,
-                          style: const TextStyle(fontSize: 13, color: Colors.white60)),
+                      Text(
+                        widget.subtitle!,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.white60,
+                        ),
+                      ),
                     ],
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right, color: _focused ? const Color(0xFF4ADE80) : Colors.white54),
+              const SizedBox(width: 10),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: _focused ? Colors.white : Colors.white54,
+                size: 24,
+              ),
             ],
           ),
         ),
@@ -83,7 +116,7 @@ class _TvNavTileState extends State<TvNavTile> {
   }
 }
 
-/// Ligne avec bouton ON/OFF (Switch) contrôlable avec le bouton OK de la télécommande
+/// Ligne avec bouton ON/OFF (Switch) modernisé contrôlable avec le bouton OK
 class TvSwitchTile extends StatefulWidget {
   final String title;
   final String? subtitle;
@@ -112,7 +145,7 @@ class _TvSwitchTileState extends State<TvSwitchTile> {
       onKeyEvent: (_, event) {
         if (event is KeyDownEvent &&
             (event.logicalKey == LogicalKeyboardKey.select ||
-             event.logicalKey == LogicalKeyboardKey.enter)) {
+                event.logicalKey == LogicalKeyboardKey.enter)) {
           widget.onChanged(!widget.value);
           return KeyEventResult.handled;
         }
@@ -120,17 +153,17 @@ class _TvSwitchTileState extends State<TvSwitchTile> {
       },
       child: InkWell(
         onTap: () => widget.onChanged(!widget.value),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          duration: const Duration(milliseconds: 140),
+          margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: _focused ? const Color(0xFF4ADE80).withOpacity(0.15) : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
+            color: _focused ? _kElectricBlue.withOpacity(0.22) : _kCardBg,
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: _focused ? const Color(0xFF4ADE80) : Colors.transparent,
-              width: 2,
+              color: _focused ? _kElectricBlue : Colors.white10,
+              width: _focused ? 2 : 1,
             ),
           ),
           child: Row(
@@ -139,12 +172,23 @@ class _TvSwitchTileState extends State<TvSwitchTile> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(widget.title,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.white)),
+                    Text(
+                      widget.title,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
                     if (widget.subtitle != null) ...[
                       const SizedBox(height: 3),
-                      Text(widget.subtitle!,
-                          style: const TextStyle(fontSize: 13, color: Colors.white60)),
+                      Text(
+                        widget.subtitle!,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.white60,
+                        ),
+                      ),
                     ],
                   ],
                 ),
@@ -153,8 +197,10 @@ class _TvSwitchTileState extends State<TvSwitchTile> {
               ExcludeFocus(
                 child: Switch(
                   value: widget.value,
-                  activeColor: Colors.black,
-                  activeTrackColor: const Color(0xFF4ADE80),
+                  activeColor: Colors.white,
+                  activeTrackColor: _kElectricBlue,
+                  inactiveThumbColor: Colors.white70,
+                  inactiveTrackColor: Colors.white12,
                   onChanged: widget.onChanged,
                 ),
               ),
