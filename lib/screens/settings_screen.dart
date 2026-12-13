@@ -45,10 +45,17 @@ class _SettingsPageState extends State<SettingsPage> {
       subtitle: 'Vider le cache, historique et favoris'
     ),
     (
-      icon: Icons.info_outline_rounded,
-      title: 'Compte & À propos',
-      subtitle: 'Informations abonnement et version MYTVMAX PRO'
+          (
+      icon: Icons.person_rounded,
+      title: 'Compte',
+      subtitle: 'Détails et expiration de votre abonnement'
     ),
+    (
+      icon: Icons.info_outline_rounded,
+      title: 'À propos',
+      subtitle: 'Version de l’application MYTVMAX PRO'
+    ),
+      
   ];
 
   @override
@@ -249,61 +256,147 @@ class _SettingsPageState extends State<SettingsPage> {
               'Supprime toutes vos chaînes et vidéos favorites',
               st.clearFavorites, 'Favoris effacés'),
         ];
-      case 5: // Compte & À propos
-      default:
+            case 5: // Compte
         return [
           FutureBuilder<Map<String, String>>(
             future: _acc,
             builder: (_, snap) {
               if (snap.connectionState != ConnectionState.done) {
-                return const ListTile(title: Text('Chargement du compte...'));
+                return const Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Center(
+                    child: CircularProgressIndicator(color: Color(0xFF2D6BFF)),
+                  ),
+                );
               }
-              if (snap.hasError) {
-                return const ListTile(
-                    title: Text('Informations de compte indisponibles'));
+              if (snap.hasError || snap.data == null) {
+                return Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF131826),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white10),
+                  ),
+                  child: const Text(
+                    'Informations de compte indisponibles',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                );
               }
-              return Column(
+              final entries = snap.data!.entries.toList();
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
                 children: [
-                  for (final e in snap.data!.entries)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF131826),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.white10),
-                      ),
-                      child: ListTile(
-                        title: Text(e.key,
-                            style: const TextStyle(
-                                color: Colors.white70, fontSize: 13)),
-                        subtitle: Text(e.value,
-                            style: const TextStyle(
+                  for (final e in entries)
+                    SizedBox(
+                      width: 260,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF131826),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.white10),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              e.key.toUpperCase(),
+                              style: const TextStyle(
+                                color: Color(0xFF60A5FA),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              e.value,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,
-                                fontSize: 15)),
+                                fontSize: 15,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                 ],
               );
             },
           ),
-          const SizedBox(height: 8),
+        ];
+            case 6: // À propos
+      default:
+        return [
           Container(
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: const Color(0xFF131826),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.white10),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  const Color(0xFF2D6BFF).withValues(alpha: 0.22),
+                  const Color(0xFF131826),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: const Color(0xFF2D6BFF).withValues(alpha: 0.45),
+                width: 1.5,
+              ),
             ),
-            child: const ListTile(
-              leading: Icon(Icons.tv_rounded, color: Color(0xFF2D6BFF)),
-              title: Text('MYTVMAX PRO',
-                  style: TextStyle(fontWeight: FontWeight.w900)),
-              subtitle: Text('Version 2.0 • Interface Bleu Électrique'),
+            child: Row(
+              children: [
+                Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2D6BFF),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.live_tv_rounded,
+                      color: Colors.white, size: 30),
+                ),
+                const SizedBox(width: 16),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'MYTVMAX PRO',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Version 2.0 (Édition Android TV & Mobile)',
+                        style: TextStyle(
+                          color: Color(0xFF60A5FA),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ];
     }
   }
+      
+      
 
   @override
   Widget build(BuildContext context) {
