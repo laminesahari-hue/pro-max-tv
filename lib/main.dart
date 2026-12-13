@@ -142,7 +142,8 @@ class _ProMaxAppState extends State<ProMaxApp> {
             child: child!,
           );
         },
-        home: SplashScreen(nextScreen: mainScreen),
+        home: mainScreen,
+        
       ),
     );
   }
