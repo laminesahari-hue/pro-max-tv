@@ -241,26 +241,28 @@ class _PlayerScreenState extends State<PlayerScreen> {
       },
     );
 
-    final ctrl = BetterPlayerController(
+        final ctrl = BetterPlayerController(
       BetterPlayerConfiguration(
         autoPlay: true,
         startAt: start,
         fit: _fits[_fit],
         allowedScreenSleep: false,
-        handleLifecycle: true,
+        handleLifecycle: !_live,
         controlsConfiguration: const BetterPlayerControlsConfiguration(
           showControls: false,
         ),
         eventListener: (event) {
           if (!mounted || gen != _gen) return;
           final type = event.betterPlayerEventType;
-          if (type == BetterPlayerEventType.exception && _error == null) {
+          if ((type == BetterPlayerEventType.exception ||
+                  type == BetterPlayerEventType.finished) &&
+              _error == null) {
             _stallTimer?.cancel();
             _handlePlayerError('Erreur de lecture du flux');
           } else if (type == BetterPlayerEventType.bufferingStart) {
             setState(() => _buffering = true);
             _stallTimer?.cancel();
-                        if (_live) {
+            if (_live) {
               _stallTimer = Timer(const Duration(seconds: 6), () {
                 if (mounted && gen == _gen && _buffering) {
                   if (_autoQuality && _findQualityVariants().length > 1) {
@@ -270,8 +272,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   }
                 }
               });
-                        }
-            
+            }
           } else if (type == BetterPlayerEventType.bufferingEnd ||
               type == BetterPlayerEventType.play ||
               type == BetterPlayerEventType.initialized) {
@@ -281,12 +282,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
             if (_live && !(_controller?.isPlaying() ?? true)) {
               _controller?.play();
             }
-          } else if (type == BetterPlayerEventType.pause && _live && _buffering) {
-            _controller?.play();
+          } else if (type == BetterPlayerEventType.pause && _live) {
+            Future.delayed(const Duration(milliseconds: 500), () {
+              if (mounted && gen == _gen && _live) {
+                _controller?.play();
+              }
+            });
           }
         },
       ),
-      
       betterPlayerDataSource: dataSource,
     );
 
@@ -295,10 +299,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _handlePlayerError(String msg) {
-    if (_live && _retries < 5 && app.store.get<bool>('auto_reconnect', true)) {
+    if (_live && _retries < 20 && app.store.get<bool>('auto_reconnect', true)) {
       _retries++;
       _retryTimer?.cancel();
-      _retryTimer = Timer(const Duration(seconds: 3), () {
+      _retryTimer = Timer(const Duration(seconds: 2), () {
         if (mounted) _openCurrent();
       });
     } else {
@@ -308,6 +312,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       });
     }
   }
+
 
   Future<void> _loadEpg(Item ch) async {
     try {
