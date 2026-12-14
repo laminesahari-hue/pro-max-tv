@@ -137,7 +137,8 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    const netflixRed = Color(0xFFE50914);
+    const netflixRed = Color(0xFF2D6BFF);
+    
 
     return FutureBuilder<void>(
       future: _f,
