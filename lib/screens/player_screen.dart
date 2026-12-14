@@ -1288,12 +1288,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             final sel = cat.id == _selectedCat;
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 3),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(8),
-                                onTap: () => setState(() {
-                                  _selectedCat = cat.id;
-                                  _showDrawerCats = false;
-                                }),
+                                                    child: InkWell(
+                        autofocus: sel || i == 0,
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => setState(() {
+                          _selectedCat = cat.id;
+                          _showDrawerCats = false;
+                        }),
+
                                 child: Builder(
                                   builder: (ctx) {
                                     final focused = Focus.of(ctx).hasFocus;
@@ -1402,7 +1404,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 3),
                           child: InkWell(
-                            autofocus: active && !_showDrawerCats,
+                            autofocus: !_showDrawerCats && (active || i == 0),
+                            
                             borderRadius: BorderRadius.circular(8),
                             onTap: () {
                               if (realIdx >= 0) {
