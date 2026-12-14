@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import '../core/models.dart';
 import '../core/scope.dart';
 import '../data/catalog_repository.dart';
+import 'settings_screen.dart';
+
 const _kNeon = Color(0xFF2D6BFF);
 
 
@@ -516,7 +518,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _runRemoteAction(st.get<String>('rc_ch_down', 'channel_down'));
       return KeyEventResult.handled;
     }
+        if (_show) {
+      if (k == LogicalKeyboardKey.arrowLeft ||
+          k == LogicalKeyboardKey.arrowRight ||
+          k == LogicalKeyboardKey.arrowUp ||
+          k == LogicalKeyboardKey.arrowDown ||
+          k == LogicalKeyboardKey.select ||
+          k == LogicalKeyboardKey.enter) {
+        _bumpControls();
+        return KeyEventResult.ignored;
+      }
+    }
+
     if (k == LogicalKeyboardKey.arrowUp) {
+     
       _runRemoteAction(st.get<String>('rc_up', 'channel_up'));
       return KeyEventResult.handled;
     }
@@ -592,7 +607,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (ctrl != null) BetterPlayer(controller: ctrl),
+              if (ctrl != null)
+  RepaintBoundary(
+    child: BetterPlayer(key: ValueKey(ctrl), controller: ctrl),
+  ),
+              
               if (_buffering && _error == null)
                 const Center(
                   child: CircularProgressIndicator(color: _kNeon),
@@ -617,7 +636,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     ],
                   ),
                 ),
-              if (_show && !_chanList) _buildOverlay(ctrl != null),
+                          if (!_chanList)
+              IgnorePointer(
+                ignoring: !_show,
+                child: AnimatedOpacity(
+                  opacity: _show ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 140),
+                  child: _buildOverlay(ctrl != null),
+                ),
+              ),
+              
               if (_chanList && _live) _buildChannelDrawer(),
             ],
           ),
@@ -890,66 +918,22 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     height: 44,
                     child: Row(
                       children: [
-                        InkWell(
-                          autofocus: recents.isEmpty,
-                          onFocusChange: (f) {
-                            if (f) _bumpControls();
-                          },
-                          onTap: () {
-                            _hide?.cancel();
-                            showDialog(
-                              context: context,
-                              builder: (ctx) => SimpleDialog(
-                                backgroundColor: const Color(0xFF131826),
-                                title: const Text('Paramètres du lecteur',
-                                    style: TextStyle(color: Colors.white)),
-                                children: [
-                                  ListTile(
-                                    leading: Icon(Icons.aspect_ratio_rounded,
-                                        color: _kNeon),
-                                    title: Text('Format : ${_fitNames[_fit]}',
-                                        style: const TextStyle(
-                                            color: Colors.white)),
-                                    onTap: () {
-                                      setState(() =>
-                                          _fit = (_fit + 1) % _fits.length);
-                                      app.store.set('fit', _fit);
-                                      _controller
-                                          ?.setOverriddenFit(_fits[_fit]);
-                                      Navigator.pop(ctx);
-                                      _bumpControls();
-                                    },
-                                  ),
-                                  ListTile(
-                                    leading: Icon(Icons.refresh_rounded,
-                                        color: _kNeon),
-                                    title: const Text('Recharger le flux',
-                                        style: const TextStyle(
-                                            color: Colors.white)),
-                                    onTap: () {
-                                      Navigator.pop(ctx);
-                                      _openCurrent();
-                                    },
-                                  ),
-                                  ListTile(
-                                    leading: Icon(Icons.list_rounded,
-                                        color: _kNeon),
-                                    title: const Text(
-                                        'Ouvrir la liste des chaînes',
-                                        style: const TextStyle(
-                                            color: Colors.white)),
-                                    onTap: () {
-                                      Navigator.pop(ctx);
-                                      setState(() {
-                                        _chanList = true;
-                                        _show = false;
-                                      });
-                                    },
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
+                                      InkWell(
+                autofocus: true,
+                onFocusChange: (f) {
+                  if (f) _bumpControls();
+                },
+                onTap: () {
+                  _hide?.cancel();
+                  Navigator.of(context)
+                      .push(
+                        MaterialPageRoute(builder: (_) => const SettingsPage()),
+                      )
+                      .then((_) {
+                    if (mounted) _bumpControls();
+                  });
+                },
+                                        
                           borderRadius: BorderRadius.circular(8),
                           child: Builder(
                             builder: (ctx) {
