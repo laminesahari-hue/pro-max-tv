@@ -658,17 +658,37 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     ],
                   ),
                 ),
-                          if (!_chanList)
+                                      if (!_chanList)
               IgnorePointer(
                 ignoring: !_show,
-                child: AnimatedOpacity(
-                  opacity: _show ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 140),
-                  child: _buildOverlay(ctrl != null),
+                child: FocusScope(
+                  canRequestFocus: _show,
+                  autofocus: _show,
+                  child: AnimatedOpacity(
+                    opacity: _show ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 140),
+                    child: _buildOverlay(ctrl != null),
+                  ),
                 ),
               ),
+
               
-              if (_chanList && _live) _buildChannelDrawer(),
+                          if (_chanList && _live)
+              BackButtonListener(
+                onBackButtonPressed: () async {
+                  setState(() {
+                    if (_showDrawerCats) {
+                      _showDrawerCats = false;
+                    } else {
+                      _chanList = false;
+                    }
+                  });
+                  _focus.requestFocus();
+                  return true;
+                },
+                child: _buildChannelDrawer(),
+              ),
+              
             ],
           ),
         ),
@@ -1023,7 +1043,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     height: 44,
                     child: Row(
                       children: [
+                        
+                        
                                       InkWell(
+                                        autofocus: true,
                 onFocusChange: (f) {
                   if (f) _bumpControls();
                 },
@@ -1116,7 +1139,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               ],
                         
                                       InkWell(
-                autofocus: true,
+                
                 onFocusChange: (f) {
                   if (f) _bumpControls();
                 },
