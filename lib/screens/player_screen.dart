@@ -678,7 +678,90 @@ class _PlayerScreenState extends State<PlayerScreen> {
   
     String _hm(DateTime d) =>
       '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-
+     void _openQualityDialog() {
+    final variants = _findQualityVariants();
+    if (variants.length <= 1) return;
+    _hide?.cancel();
+    showDialog(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        backgroundColor: const Color(0xFF10141D),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: Colors.white12),
+        ),
+        title: const Text(
+          'Qualité vidéo',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+        ),
+        children: [
+          for (final entry in variants.entries)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+              child: InkWell(
+                autofocus: entry.value == _idx,
+                borderRadius: BorderRadius.circular(8),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  if (entry.value != _idx) {
+                    setState(() {
+                      _autoQuality = false;
+                      _idx = entry.value;
+                    });
+                    _openCurrent();
+                  }
+                },
+                child: Builder(
+                  builder: (bCtx) {
+                    final foc = Focus.of(bCtx).hasFocus;
+                    final sel = entry.value == _idx;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: foc
+                            ? _kNeon
+                            : sel
+                                ? Colors.white10
+                                : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: foc ? Colors.white : Colors.transparent,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            sel
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_off,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            entry.key,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+        ],
+      ),
+    ).then((_) {
+      if (mounted) _bumpControls();
+    });
+     }
+  
      Widget _buildOverlay(bool ready) {
     final ctrl = _controller;
     final vp = ctrl?.videoPlayerController;
@@ -987,6 +1070,50 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 ),
               ),
               const SizedBox(width: 10),
+                            if (_live && _findQualityVariants().length > 1) ...[
+                InkWell(
+                  onFocusChange: (f) {
+                    if (f) _bumpControls();
+                  },
+                  onTap: _openQualityDialog,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Builder(
+                    builder: (ctx) {
+                      final foc = Focus.of(ctx).hasFocus;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 120),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: foc ? _kNeon : const Color(0xCC131826),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: foc ? Colors.white : Colors.white24,
+                            width: foc ? 2 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.hd_outlined,
+                                color: Colors.white, size: 18),
+                            const SizedBox(width: 6),
+                            Text(
+                              _qualityLabel(_item.name),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
                         
                                       InkWell(
                 autofocus: true,
