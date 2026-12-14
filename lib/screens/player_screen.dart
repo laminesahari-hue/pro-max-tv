@@ -225,7 +225,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     old?.dispose();
 
     final cleanUrl = streamUrl.trim();
-    final isHls = _live || cleanUrl.toLowerCase().contains('.m3u8');
+    final isHls = cleanUrl.toLowerCase().contains('.m3u8');
+    
 
     final dataSource = BetterPlayerDataSource(
       BetterPlayerDataSourceType.network,
@@ -252,7 +253,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
         startAt: start,
         fit: _fits[_fit],
         allowedScreenSleep: false,
-        handleLifecycle: !_live,
+        handleLifecycle: true,
+        
         controlsConfiguration: const BetterPlayerControlsConfiguration(
           showControls: false,
         ),
