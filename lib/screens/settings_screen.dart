@@ -44,8 +44,7 @@ class _SettingsPageState extends State<SettingsPage> {
       title: 'Données & Cache',
       subtitle: 'Vider le cache, historique et favoris'
     ),
-    
-          (
+    (
       icon: Icons.person_rounded,
       title: 'Compte',
       subtitle: 'Détails et expiration de votre abonnement'
@@ -55,7 +54,6 @@ class _SettingsPageState extends State<SettingsPage> {
       title: 'À propos',
       subtitle: 'Version de l’application MYTVMAX PRO'
     ),
-      
   ];
 
   @override
@@ -82,8 +80,16 @@ class _SettingsPageState extends State<SettingsPage> {
         final v = await showDialog<T>(
           context: context,
           builder: (ctx) => SimpleDialog(
-            backgroundColor: const Color(0xFF131826),
-            title: Text(title),
+            backgroundColor: const Color(0xFF111520),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: Colors.white12),
+            ),
+            title: Text(title,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800)),
             children: [
               for (final e in opts.entries)
                 TvNavTile(
@@ -209,7 +215,7 @@ class _SettingsPageState extends State<SettingsPage> {
           _sw('resume', 'Reprendre la lecture VOD',
               "Reprend les films et épisodes où tu t'es arrêté"),
         ];
-              case 2: // Apparence
+      case 2: // Apparence
         return [
           _sw('show_live', 'Live TV', 'Afficher les onglets Live et Guide'),
           _sw('show_vod', 'Films', "Afficher l'onglet Films"),
@@ -230,7 +236,7 @@ class _SettingsPageState extends State<SettingsPage> {
               },
               1000),
         ];
-      case 3: // Télécommande
+              case 3: // Télécommande
         return [
           _link(
               Icons.settings_remote_rounded,
@@ -256,7 +262,7 @@ class _SettingsPageState extends State<SettingsPage> {
               'Supprime toutes vos chaînes et vidéos favorites',
               st.clearFavorites, 'Favoris effacés'),
         ];
-            case 5: // Compte
+      case 5: // Compte
         return [
           FutureBuilder<Map<String, String>>(
             future: _acc,
@@ -265,21 +271,21 @@ class _SettingsPageState extends State<SettingsPage> {
                 return const Padding(
                   padding: EdgeInsets.all(20),
                   child: Center(
-                    child: CircularProgressIndicator(color: Color(0xFF2D6BFF)),
+                    child: CircularProgressIndicator(color: Colors.white70),
                   ),
                 );
               }
               if (snap.hasError || snap.data == null) {
                 return Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF131826),
-                    borderRadius: BorderRadius.circular(12),
+                    color: const Color(0xFF10141D),
+                    borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: Colors.white10),
                   ),
                   child: const Text(
                     'Informations de compte indisponibles',
-                    style: TextStyle(color: Colors.white70),
+                    style: TextStyle(color: Colors.white60),
                   ),
                 );
               }
@@ -290,13 +296,13 @@ class _SettingsPageState extends State<SettingsPage> {
                 children: [
                   for (final e in entries)
                     SizedBox(
-                      width: 260,
+                      width: 240,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 14),
+                            horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF131826),
-                          borderRadius: BorderRadius.circular(12),
+                          color: const Color(0xFF10141D),
+                          borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: Colors.white10),
                         ),
                         child: Column(
@@ -305,13 +311,13 @@ class _SettingsPageState extends State<SettingsPage> {
                             Text(
                               e.key.toUpperCase(),
                               style: const TextStyle(
-                                color: Color(0xFF60A5FA),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
+                                color: Colors.white54,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
                                 letterSpacing: 0.8,
                               ),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 5),
                             Text(
                               e.value,
                               maxLines: 1,
@@ -319,7 +325,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,
-                                fontSize: 15,
+                                fontSize: 14.5,
                               ),
                             ),
                           ],
@@ -331,40 +337,21 @@ class _SettingsPageState extends State<SettingsPage> {
             },
           ),
         ];
-            case 6: // À propos
+      case 6: // À propos
       default:
         return [
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  const Color(0xFF2D6BFF).withValues(alpha: 0.22),
-                  const Color(0xFF131826),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: const Color(0xFF2D6BFF).withValues(alpha: 0.45),
-                width: 1.5,
-              ),
+              color: const Color(0xFF10141D),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.white10),
             ),
-            child: Row(
+            child: const Row(
               children: [
-                Container(
-                  width: 54,
-                  height: 54,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF2D6BFF),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(Icons.live_tv_rounded,
-                      color: Colors.white, size: 30),
-                ),
-                const SizedBox(width: 16),
-                const Expanded(
+                Icon(Icons.live_tv_rounded, color: Colors.white70, size: 28),
+                SizedBox(width: 14),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -372,19 +359,14 @@ class _SettingsPageState extends State<SettingsPage> {
                         'MYTVMAX PRO',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      SizedBox(height: 4),
+                      SizedBox(height: 2),
                       Text(
-                        'Version 2.0 (Édition Android TV & Mobile)',
-                        style: TextStyle(
-                          color: Color(0xFF60A5FA),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        'Version 2.0 (Android TV & Mobile)',
+                        style: TextStyle(color: Colors.white54, fontSize: 12.5),
                       ),
                     ],
                   ),
@@ -395,183 +377,189 @@ class _SettingsPageState extends State<SettingsPage> {
         ];
     }
   }
-      
-      
 
   @override
   Widget build(BuildContext context) {
     final Store st = app.store;
-    final accent = Theme.of(context).colorScheme.primary;
     final isWide = MediaQuery.of(context).size.width >= 720;
 
-    return ValueListenableBuilder(
-      valueListenable: st.settings.listenable(),
-      builder: (_, __, ___) {
-        if (!isWide) {
-          return ListView(
-            padding: const EdgeInsets.all(12),
-            children: [
-              for (int i = 0; i < _sections.length; i++) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
-                  child: Text(
-                    _sections[i].title.toUpperCase(),
-                    style: TextStyle(
-                      color: accent,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1,
+    return Scaffold(
+      backgroundColor: const Color(0xFF080A0F),
+      body: ValueListenableBuilder(
+        valueListenable: st.settings.listenable(),
+        builder: (_, __, ___) {
+          if (!isWide) {
+            return ListView(
+              padding: const EdgeInsets.all(12),
+              children: [
+                for (int i = 0; i < _sections.length; i++) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
+                    child: Text(
+                      _sections[i].title.toUpperCase(),
+                      style: const TextStyle(
+                        color: Colors.white60,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1,
+                      ),
                     ),
                   ),
-                ),
-                ...(() {
-                  _section = i;
-                  return _buildSectionItems(st);
-                })(),
+                  ...(() {
+                    _section = i;
+                    return _buildSectionItems(st);
+                  })(),
+                ],
               ],
-            ],
-          );
-        }
+            );
+          }
 
-        final current = _sections[_section];
+          final current = _sections[_section];
 
-        return Row(
-          children: [
-            Container(
-              width: 280,
-              decoration: const BoxDecoration(
-                color: Color(0xFF0D111C),
-                border: Border(right: BorderSide(color: Colors.white10)),
-              ),
-              child: ListView.builder(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-                itemCount: _sections.length,
-                itemBuilder: (_, i) {
-                  final sec = _sections[i];
-                  final selected = _section == i;
+          return Row(
+            children: [
+              // Menu gauche sobre façon TiviMate
+              Container(
+                width: 245,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF0B0E16),
+                  border: Border(right: BorderSide(color: Colors.white10)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(18, 22, 16, 12),
+                      child: Text(
+                        'PARAMÈTRES',
+                        style: TextStyle(
+                          color: Colors.white38,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: ListView.builder(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        itemCount: _sections.length,
+                        itemBuilder: (_, i) {
+                          final sec = _sections[i];
+                          final selected = _section == i;
 
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: InkWell(
-                      autofocus: i == 0,
-                      onTap: () => setState(() => _section = i),
-                      onFocusChange: (f) {
-                        if (f && _section != i) {
-                          setState(() => _section = i);
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(10),
-                      child: Builder(
-                        builder: (ctx) {
-                          final focused = Focus.of(ctx).hasFocus;
-                          return AnimatedContainer(
-                            duration: const Duration(milliseconds: 130),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: focused
-                                  ? accent
-                                  : (selected
-                                      ? accent.withValues(alpha: 0.22)
-                                      : Colors.transparent),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: focused
-                                    ? Colors.white
-                                    : (selected ? accent : Colors.transparent),
-                                width: 1.5,
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 3),
+                            child: InkWell(
+                              autofocus: i == 0,
+                              onTap: () => setState(() => _section = i),
+                              onFocusChange: (f) {
+                                if (f && _section != i) {
+                                  setState(() => _section = i);
+                                }
+                              },
+                              borderRadius: BorderRadius.circular(8),
+                              child: Builder(
+                                builder: (ctx) {
+                                  final focused = Focus.of(ctx).hasFocus;
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 11),
+                                    decoration: BoxDecoration(
+                                      color: focused
+                                          ? Colors.white.withValues(alpha: 0.14)
+                                          : selected
+                                              ? Colors.white
+                                                  .withValues(alpha: 0.06)
+                                              : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: focused
+                                            ? Colors.white70
+                                            : Colors.transparent,
+                                        width: 1.2,
+                                                                              ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          sec.icon,
+                                          size: 18,
+                                          color: (selected || focused)
+                                              ? Colors.white
+                                              : Colors.white54,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Text(
+                                            sec.title,
+                                            style: TextStyle(
+                                              color: (selected || focused)
+                                                  ? Colors.white
+                                                  : Colors.white70,
+                                              fontSize: 13.5,
+                                              fontWeight: (selected || focused)
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
                               ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  sec.icon,
-                                  size: 20,
-                                  color: (selected || focused)
-                                      ? Colors.white
-                                      : Colors.white60,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    sec.title,
-                                    style: TextStyle(
-                                      color: (selected || focused)
-                                          ? Colors.white
-                                          : Colors.white70,
-                                      fontSize: 14.5,
-                                      fontWeight: (selected || focused)
-                                          ? FontWeight.w800
-                                          : FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                                if (selected || focused)
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: const BoxDecoration(
-                                      color: Colors.white,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                              ],
                             ),
                           );
                         },
                       ),
                     ),
-                  );
-                },
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(28, 20, 28, 16),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF0A0D16),
-                      border: Border(bottom: BorderSide(color: Colors.white10)),
-                    ),
-                    child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          current.title.toUpperCase(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.6,
+
+              // Contenu à droite
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(26, 22, 26, 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            current.title,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          current.subtitle,
-                          style: const TextStyle(
-                            color: Colors.white54,
-                            fontSize: 13,
+                          const SizedBox(height: 3),
+                          Text(
+                            current.subtitle,
+                            style: const TextStyle(
+                                color: Colors.white54, fontSize: 12.5),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(24, 16, 28, 32),
-                      children: _buildSectionItems(st),
+                    const Divider(color: Colors.white10, height: 1),
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(26, 16, 26, 28),
+                        children: _buildSectionItems(st),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
   }
 }
