@@ -53,25 +53,25 @@ class _ShellState extends State<Shell> {
       _initialized = true;
       final app = AppScope.of(context);
       final start = app.store.get<String>('start_tab', 'home');
-      _sel = start == 'home' ? 'Accueil' : 'TV Live';
-      if (start == 'last' && !_auto) {
+            _sel = 'Accueil';
+      if ((start == 'last' || start == 'live') && !_auto) {
         _auto = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) => _resumeLast(app));
+        WidgetsBinding.instance.addPostFrameCallback((_) => _openDirectLive(app));
       }
-    }
-  }
-
-  Future<void> _resumeLast(AppScope app) async {
-    final recents = app.store.recentLive();
-    if (recents.isEmpty || !mounted) return;
-    var list = recents;
+    } Future<void> _openDirectLive(AppScope app) async {
     try {
-      list = await app.repo.items(Kind.live);
+      final list = await app.repo.items(Kind.live);
+      if (!mounted || list.isEmpty) return;
+      final recents = app.store.recentLive();
+      Item target = list.first;
+      if (recents.isNotEmpty) {
+        final found = list.where((c) => c.id == recents.first.id);
+        if (found.isNotEmpty) target = found.first;
+      }
+      openItem(context, target, channels: list);
     } catch (_) {}
-    if (!mounted) return;
-    final ok = list.any((c) => c.id == recents.first.id);
-    openItem(context, recents.first, channels: ok ? list : recents);
-  }
+        }
+      
 
   String _formatDateTime() {
     const days = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
@@ -193,7 +193,14 @@ class _ShellState extends State<Shell> {
               unselectedItemColor: Colors.white60,
               type: BottomNavigationBarType.fixed,
               currentIndex: isSettings ? 0 : i,
-              onTap: (idx) => setState(() => _sel = tabs[idx].label),
+                            onTap: (idx) {
+                if (tabs[idx].label == 'TV Live') {
+                  _openDirectLive(app);
+                } else {
+                  setState(() => _sel = tabs[idx].label);
+                }
+              },
+              
               items: [
                 for (final t in tabs)
                   BottomNavigationBarItem(
@@ -286,7 +293,15 @@ class _ShellState extends State<Shell> {
                                 label: t.label,
                                 selected: !isSettings && _sel == t.label,
                                 accent: electricBlue,
-                                onTap: () => setState(() => _sel = t.label),
+                                                                onTap: () {
+                                  if (t.label == 'TV Live') {
+                                    _openDirectLive(app);
+                                  } else {
+                                    setState(() => _sel = t.label);
+                                  }
+                                },
+                                
+                          
                               ),
                           ],
                         ),
