@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../core/models.dart';
@@ -103,7 +104,37 @@ class _ShellState extends State<Shell> {
       ),
     );
   }
-
+  Future<bool> _confirmExit() async {
+    final res = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF10141D),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: Colors.white12),
+        ),
+        title: const Text(
+          'Quitter MYTVMAX PRO ?',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+        ),
+        actions: [
+          TextButton(
+            autofocus: true,
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Non', style: TextStyle(color: Colors.white70)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Quitter',
+                style: TextStyle(
+                    color: Color(0xFFEF4444), fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
+    return res ?? false;
+  }
+  
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -215,7 +246,19 @@ class _ShellState extends State<Shell> {
         }
 
         // Mode Android TV (Barre latérale gauche style TiviMate)
-        return Scaffold(
+                return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) async {
+            if (didPop) return;
+            if (_sel != 'Accueil') {
+              setState(() => _sel = 'Accueil');
+              return;
+            }
+            final quit = await _confirmExit();
+            if (quit && context.mounted) SystemNavigator.pop();
+          },
+          child: Scaffold(
+            
           backgroundColor: bgDark,
           body: Row(
             children: [
@@ -320,6 +363,17 @@ class _ShellState extends State<Shell> {
                         accent: electricBlue,
                         onTap: () => setState(() => _sel = 'Paramètres'),
                       ),
+                                            _SideNavItem(
+                        icon: Icons.exit_to_app_rounded,
+                        label: 'Quitter',
+                        selected: false,
+                        accent: const Color(0xFFEF4444),
+                        onTap: () async {
+                          final quit = await _confirmExit();
+                          if (quit) SystemNavigator.pop();
+                        },
+                      ),
+                      
                       const SizedBox(height: 12),
                     ],
                   ),
@@ -329,6 +383,7 @@ class _ShellState extends State<Shell> {
             ],
           ),
         );
+        );          
       },
     );
   }
