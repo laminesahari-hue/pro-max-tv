@@ -58,7 +58,8 @@ class _ShellState extends State<Shell> {
         _auto = true;
         WidgetsBinding.instance.addPostFrameCallback((_) => _openDirectLive(app));
       }
-    } Future<void> _openDirectLive(AppScope app) async {
+    } 
+    Future<void> _openDirectLive(AppScope app) async {
     try {
       final list = await app.repo.items(Kind.live);
       if (!mounted || list.isEmpty) return;
