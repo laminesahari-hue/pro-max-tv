@@ -1,7 +1,6 @@
+import 'package:better_player_plus/better_player_plus.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
 import '../core/models.dart';
 import '../core/scope.dart';
 import '../data/catalog_repository.dart';
@@ -31,11 +30,11 @@ class _BrowsePageState extends State<BrowsePage> {
   String? _ck;
   List<Item>? _cl;
 
-  // --- Lecteur PiP intégré pour l'aperçu Live ---
-  Player? _pipPlayer;
-  VideoController? _pipController;
+  // --- Lecteur PiP intégré (BetterPlayerPlus) ---
+  BetterPlayerController? _pipController;
   Item? _previewItem;
   Item? _focusedItem;
+  int _previewGen = 0;
 
   final Map<String, List<Programme>> _epgCache = <String, List<Programme>>{};
   final Set<String> _epgPending = <String>{};
@@ -50,39 +49,76 @@ class _BrowsePageState extends State<BrowsePage> {
       _initialized = true;
       app = AppScope.of(context);
       _f = _load();
-      if (widget.kind == Kind.live) {
-        _initPipPlayer();
-      }
     }
-  }
-
-  void _initPipPlayer() {
-    _pipPlayer = Player();
-    _pipController = VideoController(_pipPlayer!);
   }
 
   @override
   void dispose() {
-    _pipPlayer?.dispose();
+    _pipController?.dispose();
     super.dispose();
   }
 
   Future<void> _startPreview(Item it) async {
+    final gen = ++_previewGen;
     setState(() {
       _previewItem = it;
       _focusedItem = it;
     });
     _prefetchEpg(it);
 
-    final url = it.streamUrl.trim();
-    if (url.isNotEmpty && _pipPlayer != null) {
-      await _pipPlayer!.open(Media(url), play: true);
-    }
+    try {
+      final streamUrl = await app.api.liveStream(
+        it,
+        ext: app.store.get<String>('live_ext', 'm3u8'),
+      );
+      if (!mounted || gen != _previewGen) return;
+
+      final old = _pipController;
+      _pipController = null;
+      old?.dispose();
+
+      final cleanUrl = streamUrl.trim();
+      final isHls = cleanUrl.toLowerCase().contains('.m3u8');
+
+      final dataSource = BetterPlayerDataSource(
+        BetterPlayerDataSourceType.network,
+        cleanUrl,
+        liveStream: true,
+        videoFormat: isHls ? BetterPlayerVideoFormat.hls : null,
+        useAsmsSubtitles: false,
+        useAsmsTracks: false,
+        headers: const {
+          'User-Agent': 'VLC/3.0.18 LibVLC/3.0.18',
+          'Connection': 'keep-alive',
+        },
+      );
+
+      final ctrl = BetterPlayerController(
+        const BetterPlayerConfiguration(
+          autoPlay: true,
+          aspectRatio: 16 / 9,
+          fit: BoxFit.contain,
+          controlsConfiguration: BetterPlayerControlsConfiguration(
+            showControls: false,
+          ),
+        ),
+        betterPlayerDataSource: dataSource,
+      );
+
+      if (!mounted || gen != _previewGen) {
+        ctrl.dispose();
+        return;
+      }
+      setState(() => _pipController = ctrl);
+    } catch (_) {}
   }
 
-  Future<void> _openFullScreen(Item it, List<Item> list) async {
-    await _pipPlayer?.stop();
-    if (!mounted) return;
+  void _openFullScreen(Item it, List<Item> list) {
+    _previewGen++;
+    final old = _pipController;
+    _pipController = null;
+    old?.dispose();
+    setState(() => _previewItem = null);
     openItem(context, it, channels: list);
   }
 
@@ -179,8 +215,7 @@ class _BrowsePageState extends State<BrowsePage> {
             ),
     );
   }
-
-  // --- 1. COLONNE CATÉGORIES (COMPACTE) ---
+    // --- 1. COLONNE CATÉGORIES ---
   Widget _buildTiviMateCategoriesColumn(_Data d, Color accent) {
     final favCount = app.store.favorites(kind: widget.kind).length;
     final totalItems = d.cats.length + 2;
@@ -324,8 +359,7 @@ class _BrowsePageState extends State<BrowsePage> {
       ),
     );
   }
-
-  // --- 2. COLONNE CHAÎNES ---
+    // --- 2. COLONNE CHAÎNES ---
   Widget _buildTiviMateChannelsColumn(
       _Data d, List<Item> list, Color accent, bool isWide) {
     final catTitle = _cat == 'all'
@@ -509,14 +543,13 @@ class _BrowsePageState extends State<BrowsePage> {
       ),
     );
   }
-
-  // --- 3. COLONNE DE DROITE : APERÇU VIDÉO PiP + INFOS EPG ---
+  // --- 3. COLONNE DE DROITE : APERÇU VIDÉO PiP (BETTER PLAYER) + EPG ---
   Widget _buildTiviMatePreviewColumn(List<Item> list, Color accent) {
     final activeCh = _previewItem ?? _focusedItem;
     final progs =
         activeCh != null ? (_epgCache[activeCh.id.toString()] ?? []) : [];
     final curProg = progs.isNotEmpty ? progs.first : null;
-        final nextProg = progs.length > 1 ? progs[1] : null;
+    final nextProg = progs.length > 1 ? progs[1] : null;
     final ratio = _progRatio(curProg);
 
     return Container(
@@ -538,11 +571,7 @@ class _BrowsePageState extends State<BrowsePage> {
                   ? Stack(
                       fit: StackFit.expand,
                       children: [
-                        Video(
-                          controller: _pipController!,
-                          controls: NoVideoControls,
-                          fit: BoxFit.contain,
-                        ),
+                        BetterPlayer(controller: _pipController!),
                         Positioned(
                           top: 8,
                           right: 8,
@@ -789,3 +818,5 @@ class _BrowsePageState extends State<BrowsePage> {
     );
   }
 }
+
+  
