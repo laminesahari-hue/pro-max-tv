@@ -40,20 +40,46 @@ jobs:
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|android:label="[^"]*"|android:label="myTV max PRO"|' $M
-                    sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <uses-permission android:name="android.permission.WAKE_LOCK"/>\n    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>\n    <uses-feature android:name="android.software.leanback" android:required="false"/>\n    <application android:usesCleartextTraffic="true" android:keepScreenOn="true" android:banner="@drawable/banner"|' $M
-                    
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <uses-permission android:name="android.permission.WAKE_LOCK"/>\n    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>\n    <uses-feature android:name="android.software.leanback" android:required="false"/>\n    <application android:usesCleartextTraffic="true" android:keepScreenOn="true" android:banner="@drawable/banner"|' $M
           sed -i 's|<category android:name="android.intent.category.LAUNCHER"/>|&\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>|' $M
           sed -i 's|</application>|    <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>\n    </application>|' $M
           sed -i 's|@drawable/launch_background|@color/ic_launcher_background|g' android/app/src/main/res/values/styles.xml
           sed -i 's|@drawable/launch_background|@color/ic_launcher_background|g' android/app/src/main/res/values-night/styles.xml || true
-      
-          
       - run: flutter pub get
       - name: Désactiver R8 shrink et garder les classes
         run: |
           sed -i 's/isMinifyEnabled = true/isMinifyEnabled = false/g' android/app/build.gradle.kts
           sed -i 's/isShrinkResources = true/isShrinkResources = false/g' android/app/build.gradle.kts
           sed -i 's/signingConfig = signingConfigs.getByName("debug")/signingConfig = signingConfigs.getByName("debug"); isMinifyEnabled = false; isShrinkResources = false;/' android/app/build.gradle.kts
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-mytvmax-${{ hashFiles('pubspec.yaml') }}
+          restore-keys: |
+            gradle-mytvmax-
+      - name: Miroir Maven Central (anti-429)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat << 'EOF' > ~/.gradle/init.d/mirror.gradle
+          beforeSettings { settings ->
+            settings.pluginManagement.repositories {
+              maven { url = uri("https://googleapis.com") }
+            }
+          }
+          allprojects {
+            buildscript {
+              repositories {
+                maven { url = uri("https://googleapis.com") }
+              }
+            }
+            repositories {
+              maven { url = uri("https://googleapis.com") }
+            }
+          }
+          EOF
       - name: Build APK universel
         run: flutter build apk --release
       - uses: actions/upload-artifact@v4
