@@ -88,7 +88,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
     super.didChangeDependencies();
     if (_inited) return;
     _inited = true;
-    HardwareKeyboard.instance.addHandler(_onGlobalKey);
+        const MethodChannel('mytvmax/keys').setMethodCallHandler((call) async {
+      if (!mounted || call.method != 'key') return;
+      final route = ModalRoute.of(context);
+      if (route != null && !route.isCurrent) return;
+      _handleNativeKey(call.arguments as String);
+    });
+    
     
     app = AppScope.of(context);
     _allChannels = _live ? List<Item>.of(widget.channels!) : [];
@@ -612,12 +618,73 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
     return KeyEventResult.ignored;
   }
-  bool _onGlobalKey(KeyEvent event) {
-  if (!mounted) return false;
-  final route = ModalRoute.of(context);
-  if (route != null && !route.isCurrent) return false;
-  return _onKey(_focus, event) == KeyEventResult.handled;
-  }
+    void _handleNativeKey(String key) {
+    if (key == 'back') {
+      if (_chanList) {
+        setState(() {
+          if (_showDrawerCats) {
+            _showDrawerCats = false;
+          } else {
+            _chanList = false;
+          }
+        });
+      } else if (_show) {
+        setState(() => _show = false);
+      }
+      return;
+    }
+
+    if (_chanList) {
+      if (key == 'left' && !_showDrawerCats) {
+        setState(() => _showDrawerCats = true);
+      } else if (key == 'right' && _showDrawerCats) {
+        setState(() => _showDrawerCats = false);
+      }
+      return;
+    }
+
+    if (_show) {
+      _bumpControls();
+      if (key == 'up' && _live) {
+        setState(() {
+          _show = false;
+          _chanList = true;
+          _showDrawerCats = false;
+        });
+      } else if (key == 'down') {
+        setState(() => _show = false);
+      }
+      return;
+    }
+
+    switch (key) {
+      case 'up':
+        _runRemoteAction('channel_up');
+        break;
+      case 'down':
+        _runRemoteAction('channel_down');
+        break;
+      case 'left':
+        if (_live) {
+          setState(() {
+            _show = false;
+            _chanList = true;
+            _showDrawerCats = false;
+          });
+        } else {
+          _runRemoteAction('seek_back');
+        }
+        break;
+      case 'right':
+        _runRemoteAction(_live ? 'last_channel' : 'seek_forward');
+        break;
+      case 'ok':
+        setState(() => _show = true);
+        _bumpControls();
+        break;
+    }
+    }
+  
   
 
   @override
@@ -634,7 +701,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
-    HardwareKeyboard.instance.removeHandler(_onGlobalKey);
+    
   }
 
   @override
