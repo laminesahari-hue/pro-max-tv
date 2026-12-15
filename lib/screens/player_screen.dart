@@ -88,7 +88,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     super.didChangeDependencies();
     if (_inited) return;
     _inited = true;
-
+    HardwareKeyboard.instance.addHandler(_onGlobalKey);
+    
     app = AppScope.of(context);
     _allChannels = _live ? List<Item>.of(widget.channels!) : [];
     _idx = widget.index;
@@ -589,6 +590,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
     return KeyEventResult.ignored;
   }
+  bool _onGlobalKey(KeyEvent event) {
+  if (!mounted) return false;
+  final route = ModalRoute.of(context);
+  if (route != null && !route.isCurrent) return false;
+  return _onKey(_focus, event) == KeyEventResult.handled;
+  }
   
 
   @override
@@ -605,6 +612,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
+    HardwareKeyboard.instance.removeHandler(_onGlobalKey);
   }
 
   @override
@@ -621,7 +629,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     return Focus(
       focusNode: _focus,
       autofocus: true,
-      onKeyEvent: _onKey,
+      
       child: Scaffold(
         backgroundColor: Colors.black,
         body: GestureDetector(
@@ -638,10 +646,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (ctrl != null)
-  RepaintBoundary(
-    child: BetterPlayer(key: ValueKey(ctrl), controller: ctrl),
-  ),
+                            if (ctrl != null)
+                ExcludeFocus(
+                  child: RepaintBoundary(
+                    child: BetterPlayer(key: ValueKey(ctrl), controller: ctrl),
+                  ),
+                ),
+              
               
               if (_buffering && _error == null)
                 const Center(
