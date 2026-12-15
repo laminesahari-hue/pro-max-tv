@@ -90,18 +90,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     super.didChangeDependencies();
     if (_inited) return;
     _inited = true;
-            _activePlayers.remove(this);
-    _activePlayers.add(this);
-    if (!_channelBound) {
-      _channelBound = true;
-      const MethodChannel('mytvmax/keys').setMethodCallHandler((call) async {
-        if (call.method != 'key' || _activePlayers.isEmpty) return;
-        final top = _activePlayers.last;
-        if (top.mounted) {
-          top._handleNativeKey('${call.arguments}');
-        }
-      });
-    }
+            
     
     
     
@@ -729,6 +718,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     return Focus(
       focusNode: _focus,
       autofocus: true,
+         onKeyEvent: _onKey,
+      
       
       child: Scaffold(
         backgroundColor: Colors.black,
