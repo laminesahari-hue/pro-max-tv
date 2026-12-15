@@ -48,7 +48,9 @@ class PlayerScreen extends StatefulWidget {
 class _PlayerScreenState extends State<PlayerScreen> {
   static const _fits = [BoxFit.contain, BoxFit.cover, BoxFit.fill];
   static const _fitNames = ['Ajuster', 'Zoom', 'Étirer'];
-
+  static final List<_PlayerScreenState> _activePlayers = [];
+  static bool _channelBound = false;
+  
   late AppScope app;
   bool _inited = false;
   BetterPlayerController? _controller;
@@ -88,12 +90,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
     super.didChangeDependencies();
     if (_inited) return;
     _inited = true;
-        const MethodChannel('mytvmax/keys').setMethodCallHandler((call) async {
-      if (!mounted || call.method != 'key') return;
-      final route = ModalRoute.of(context);
-      if (route != null && !route.isCurrent) return;
-      _handleNativeKey(call.arguments as String);
-    });
+            _activePlayers.remove(this);
+    _activePlayers.add(this);
+    if (!_channelBound) {
+      _channelBound = true;
+      const MethodChannel('mytvmax/keys').setMethodCallHandler((call) async {
+        if (call.method != 'key' || _activePlayers.isEmpty) return;
+        final top = _activePlayers.last;
+        if (top.mounted) {
+          top._handleNativeKey('${call.arguments}');
+        }
+      });
+    }
+    
     
     
     app = AppScope.of(context);
@@ -700,7 +709,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _focus.dispose();
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    _activePlayers.remove(this);    
     super.dispose();
+    
     
   }
 
