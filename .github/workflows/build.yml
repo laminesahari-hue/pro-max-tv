@@ -46,6 +46,10 @@ jobs:
           sed -i 's|</application>|    <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>\n    </application>|' $M
           sed -i 's|@drawable/launch_background|@color/ic_launcher_background|g' android/app/src/main/res/values/styles.xml
           sed -i 's|@drawable/launch_background|@color/ic_launcher_background|g' android/app/src/main/res/values-night/styles.xml || true
+                - name: Ecrire MainActivity.kt
+        run: python3 -c "import os; p='android/app/src/main/kotlin/com/tvmaxpro/tvmax_pro'; os.makedirs(p, exist_ok=True); open(p+'/MainActivity.kt','w').write('package com.tvmaxpro.tvmax_pro\n\nimport android.view.KeyEvent\nimport io.flutter.embedding.android.FlutterActivity\nimport io.flutter.embedding.engine.FlutterEngine\nimport io.flutter.plugin.common.MethodChannel\n\nclass MainActivity : FlutterActivity() {\n    private var keyChannel: MethodChannel? = null\n    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {\n        super.configureFlutterEngine(flutterEngine)\n        keyChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"mytvmax/keys\")\n    }\n    override fun dispatchKeyEvent(event: KeyEvent): Boolean {\n        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {\n            val name = when (event.keyCode) {\n                KeyEvent.KEYCODE_DPAD_UP -> \"up\"\n                KeyEvent.KEYCODE_DPAD_DOWN -> \"down\"\n                KeyEvent.KEYCODE_DPAD_LEFT -> \"left\"\n                KeyEvent.KEYCODE_DPAD_RIGHT -> \"right\"\n                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> \"ok\"\n                KeyEvent.KEYCODE_BACK -> \"back\"\n                else -> null\n            }\n            if (name != null) keyChannel?.invokeMethod(\"key\", name)\n        }\n        return super.dispatchKeyEvent(event)\n    }\n}\n')"
+        
+          
       - run: flutter pub get
       - name: Désactiver R8 shrink et garder les classes
         run: |
