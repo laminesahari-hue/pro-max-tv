@@ -543,17 +543,31 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _runRemoteAction(st.get<String>('rc_ch_down', 'channel_down'));
       return KeyEventResult.handled;
     }
-        if (_show) {
+            if (_show) {
       if (k == LogicalKeyboardKey.arrowLeft ||
           k == LogicalKeyboardKey.arrowRight ||
-          k == LogicalKeyboardKey.arrowUp ||
-          k == LogicalKeyboardKey.arrowDown ||
           k == LogicalKeyboardKey.select ||
-          k == LogicalKeyboardKey.enter) {
+          k == LogicalKeyboardKey.enter ||
+          k == LogicalKeyboardKey.numpadEnter ||
+          k == LogicalKeyboardKey.gameButtonA) {
         _bumpControls();
         return KeyEventResult.ignored;
       }
-    }
+      if (k == LogicalKeyboardKey.arrowUp && _live) {
+        setState(() {
+          _show = false;
+          _chanList = true;
+          _showDrawerCats = false;
+        });
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.arrowDown) {
+        setState(() => _show = false);
+        return KeyEventResult.handled;
+      }
+            }
+    
+    
 
     if (k == LogicalKeyboardKey.arrowUp) {
      
