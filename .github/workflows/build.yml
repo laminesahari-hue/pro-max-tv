@@ -46,11 +46,7 @@ jobs:
           sed -i 's|</application>|    <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>\n    </application>|' $M
           sed -i 's|@drawable/launch_background|@color/ic_launcher_background|g' android/app/src/main/res/values/styles.xml
           sed -i 's|@drawable/launch_background|@color/ic_launcher_background|g' android/app/src/main/res/values-night/styles.xml || true
-      - name: Ecrire MainActivity.kt
-        run: |
-          mkdir -p android/app/src/main/kotlin/com/tvmaxpro/tvmax_pro
-          echo cGFja2FnZSBjb20udHZtYXhwcm8udHZtYXhfcHJvCgppbXBvcnQgYW5kcm9pZC52aWV3LktleUV2ZW50CmltcG9ydCBpby5mbHV0dGVyLmVtYmVkZGluZy5hbmRyb2lkLkZsdXR0ZXJBY3Rpdml0eQppbXBvcnQgaW8uZmx1dHRlci5lbWJlZGRpbmcuZW5naW5lLkZsdXR0ZXJFbmdpbmUKaW1wb3J0IGlvLmZsdXR0ZXIucGx1Z2luLmNvbW1vbi5NZXRob2RDaGFubmVsCgpjbGFzcyBNYWluQWN0aXZpdHkgOiBGbHV0dGVyQWN0aXZpdHkoKSB7CiAgICBwcml2YXRlIHZhciBrZXlDaGFubmVsOiBNZXRob2RDaGFubmVsPyA9IG51bGwKCiAgICBvdmVycmlkZSBmdW4gY29uZmlndXJlRmx1dHRlckVuZ2luZShmbHV0dGVyRW5naW5lOiBGbHV0dGVyRW5naW5lKSB7CiAgICAgICAgc3VwZXIuY29uZmlndXJlRmx1dHRlckVuZ2luZShmbHV0dGVyRW5naW5lKQogICAgICAgIGtleUNoYW5uZWwgPSBNZXRob2RDaGFubmVsKGZsdXR0ZXJFbmdpbmUuZGFydEV4ZWN1dG9yLmJpbmFyeU1lc3NlbmdlciwgIm15dHZtYXgva2V5cyIpCiAgICB9CgogICAgb3ZlcnJpZGUgZnVuIGRpc3BhdGNoS2V5RXZlbnQoZXZlbnQ6IEtleUV2ZW50KTogQm9vbGVhbiB7CiAgICAgICAgaWYgKGV2ZW50LmFjdGlvbiA9PSBLZXlFdmVudC5BQ1RJT05fRE9XTiAmJiBldmVudC5yZXBlYXRDb3VudCA9PSAwKSB7CiAgICAgICAgICAgIHZhbCBuYW1lID0gd2hlbiAoZXZlbnQua2V5Q29kZSkgewogICAgICAgICAgICAgICAgS2V5RXZlbnQuS0VZQ09ERV9EUEFEX1VQIC0+ICJ1cCIKICAgICAgICAgICAgICAgIEtleUV2ZW50LktFWUNPREVfRFBBRF9ET1dOIC0+ICJkb3duIgogICAgICAgICAgICAgICAgS2V5RXZlbnQuS0VZQ09ERV9EUEFEX0xFRlQgLT4gImxlZnQiCiAgICAgICAgICAgICAgICBLZXlFdmVudC5LRVlDT0RFX0RQQURfUklHSFQgLT4gInJpZ2h0IgogICAgICAgICAgICAgICAgS2V5RXZlbnQuS0VZQ09ERV9EUEFEX0NFTlRFUiwKICAgICAgICAgICAgICAgIEtleUV2ZW50LktFWUNPREVfRU5URVIsCiAgICAgICAgICAgICAgICBLZXlFdmVudC5LRVlDT0RFX05VTVBBRF9FTlRFUiAtPiAib2siCiAgICAgICAgICAgICAgICBLZXlFdmVudC5LRVlDT0RFX0JBQ0sgLT4gImJhY2siCiAgICAgICAgICAgICAgICBlbHNlIC0+IG51bGwKICAgICAgICAgICAgfQogICAgICAgICAgICBpZiAobmFtZSAhPSBudWxsKSB7CiAgICAgICAgICAgICAgICBrZXlDaGFubmVsPy5pbnZva2VNZXRob2QoImtleSIsIG5hbWUpCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICAgICAgcmV0dXJuIHN1cGVyLmRpc3BhdGNoS2V5RXZlbnQoZXZlbnQpCiAgICB9Cn0K | base64 -d > android/app/src/main/kotlin/com/tvmaxpro/tvmax_pro/MainActivity.kt
-
+      
           
       - run: flutter pub get
       - name: Désactiver R8 shrink et garder les classes
