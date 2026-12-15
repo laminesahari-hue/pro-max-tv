@@ -568,31 +568,39 @@ class _PlayerScreenState extends State<PlayerScreen> {
             }
     
     
-
     if (k == LogicalKeyboardKey.arrowUp) {
-     
-      _runRemoteAction(st.get<String>('rc_up', 'channel_up'));
+      _runRemoteAction('channel_up');
       return KeyEventResult.handled;
     }
     if (k == LogicalKeyboardKey.arrowDown) {
-      _runRemoteAction(st.get<String>('rc_down', 'channel_down'));
+      _runRemoteAction('channel_down');
       return KeyEventResult.handled;
     }
     if (k == LogicalKeyboardKey.arrowLeft) {
-      _runRemoteAction(
-          st.get<String>('rc_left', _live ? 'channel_list' : 'seek_back'));
+      if (_live) {
+        setState(() {
+          _show = false;
+          _chanList = true;
+          _showDrawerCats = false;
+        });
+      } else {
+        _runRemoteAction('seek_back');
+      }
       return KeyEventResult.handled;
     }
     if (k == LogicalKeyboardKey.arrowRight) {
-      _runRemoteAction(
-          st.get<String>('rc_right', _live ? 'last_channel' : 'seek_forward'));
+      _runRemoteAction(_live ? 'last_channel' : 'seek_forward');
       return KeyEventResult.handled;
     }
-    if (k == LogicalKeyboardKey.select || k == LogicalKeyboardKey.enter) {
-      _runRemoteAction(
-          st.get<String>('rc_ok', _live ? 'info_then_epg' : 'play_pause'));
+    if (k == LogicalKeyboardKey.select ||
+        k == LogicalKeyboardKey.enter ||
+        k == LogicalKeyboardKey.numpadEnter ||
+        k == LogicalKeyboardKey.gameButtonA) {
+      setState(() => _show = true);
+      _bumpControls();
       return KeyEventResult.handled;
     }
+    
     if (k == LogicalKeyboardKey.mediaPlayPause) {
       _runRemoteAction('play_pause');
       return KeyEventResult.handled;
