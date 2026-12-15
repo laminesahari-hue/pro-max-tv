@@ -482,7 +482,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+        if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+        }
+    
     final k = event.logicalKey;
     final st = app.store;
 
@@ -555,7 +558,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
           k == LogicalKeyboardKey.numpadEnter ||
           k == LogicalKeyboardKey.gameButtonA) {
         _bumpControls();
-        return KeyEventResult.ignored;
+                final hasChildFocus = FocusManager.instance.primaryFocus != null &&
+            FocusManager.instance.primaryFocus != _focus;
+        if (hasChildFocus) return KeyEventResult.ignored;
+        _focus.nextFocus();
+        return KeyEventResult.handled;
+        
       }
       if (k == LogicalKeyboardKey.arrowUp && _live) {
         setState(() {
