@@ -263,58 +263,26 @@ class _ShellState extends State<Shell> {
           body: Row(
             children: [
               Container(
-                width: 240,
+                width: 68,
                 decoration: const BoxDecoration(
                   color: Color(0xFF0D111C),
                   border: Border(right: BorderSide(color: Colors.white10)),
                 ),
                 child: SafeArea(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 20, 16, 4),
-                        child: Row(
-                          children: [
-                            const Text(
-                              'MYTVMAX',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: electricBlue,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: const Text(
-                                'PRO',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
+                                            const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Icon(
+                          Icons.live_tv_rounded,
+                          color: electricBlue,
+                          size: 26,
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 16, 16),
-                        child: Text(
-                          _formatDateTime(),
-                          style: const TextStyle(
-                            color: Colors.white54,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      ),
+
+                        
+                                
                       _SideNavItem(
                         icon: Icons.search_rounded,
                         label: 'Rechercher',
@@ -423,7 +391,7 @@ class _SideNavItemState extends State<_SideNavItem> {
         borderRadius: BorderRadius.circular(10),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 140),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
             color: _focused
                 ? widget.accent
@@ -440,28 +408,16 @@ class _SideNavItemState extends State<_SideNavItem> {
               width: 1.5,
             ),
           ),
-          child: Row(
-            children: [
-              Icon(
-                widget.icon,
-                size: 20,
-                color: active ? Colors.white : Colors.white60,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  widget.label,
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-                    color: active ? Colors.white : Colors.white70,
-                  ),
-                ),
-              ),
-            ],
+                    child: Center(
+            child: Icon(
+              widget.icon,
+              size: 22,
+              color: active ? Colors.white : Colors.white60,
+            ),
           ),
+          
         ),
-      ),
+      
     );
   }
 }
