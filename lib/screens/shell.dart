@@ -418,4 +418,7 @@ class _SideNavItemState extends State<_SideNavItem> {
         ),
       ),
     );
+      }
+}
+
     
