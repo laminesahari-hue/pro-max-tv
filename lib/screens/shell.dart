@@ -408,17 +408,14 @@ class _SideNavItemState extends State<_SideNavItem> {
               width: 1.5,
             ),
           ),
-                    child: Center(
+                              child: Center(
             child: Icon(
               widget.icon,
               size: 22,
               color: active ? Colors.white : Colors.white60,
             ),
           ),
-          
         ),
-      
+      ),
     );
-  }
-}
-                                
+    
