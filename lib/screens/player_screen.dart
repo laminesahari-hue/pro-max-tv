@@ -610,7 +610,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   Widget build(BuildContext context) {
     final ctrl = _controller;
-
+        if (!_show && !_chanList) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_show && !_chanList && !_focus.hasFocus) {
+          _focus.requestFocus();
+        }
+      });
+        }
+    
     return Focus(
       focusNode: _focus,
       autofocus: true,
@@ -665,7 +672,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 ignoring: !_show,
                 child: FocusScope(
                   canRequestFocus: _show,
-                  autofocus: _show,
+                  
                   child: AnimatedOpacity(
                     opacity: _show ? 1.0 : 0.0,
                     duration: const Duration(milliseconds: 140),
