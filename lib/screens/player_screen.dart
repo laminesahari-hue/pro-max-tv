@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:wakelock_plus/wakelock_plus.dart';
+
 import 'dart:io' show Platform;
 import 'package:android_intent_plus/android_intent.dart';
 import 'package:better_player_plus/better_player_plus.dart';
@@ -92,6 +94,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         if (_inited) return;
     _inited = true;
     HardwareKeyboard.instance.addHandler(_onGlobalKey);
+       WakelockPlus.enable();
     
     
     
@@ -718,7 +721,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _activePlayers.remove(this);  
     HardwareKeyboard.instance.removeHandler(_onGlobalKey);
-
+    WakelockPlus.disable();
+    
     super.dispose();
     
     
