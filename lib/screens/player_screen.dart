@@ -904,6 +904,57 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (mounted) _bumpControls();
     });
      }
+    Widget _pillBtn({
+    bool autofocus = false,
+    required IconData icon,
+    required Color iconColor,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      autofocus: autofocus,
+      onFocusChange: (f) {
+        if (f) _bumpControls();
+      },
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Builder(
+        builder: (ctx) {
+          final foc = Focus.of(ctx).hasFocus;
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: BoxDecoration(
+              color: foc
+                  ? const Color(0xFF2563EB)
+                  : const Color(0x2694A3B8),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: foc ? Colors.white : const Color(0x66CBD5E1),
+                width: foc ? 1.8 : 1,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: foc ? Colors.white : iconColor, size: 17),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   
      Widget _buildOverlay(bool ready) {
     final ctrl = _controller;
