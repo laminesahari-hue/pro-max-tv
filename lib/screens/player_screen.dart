@@ -235,13 +235,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final isHls = cleanUrl.toLowerCase().contains('.m3u8');
     
 
-    final dataSource = BetterPlayerDataSource(
+        final dataSource = BetterPlayerDataSource(
       BetterPlayerDataSourceType.network,
       cleanUrl,
       liveStream: _live,
-      videoFormat: isHls ? BetterPlayerVideoFormat.hls : null,
-      useAsmsSubtitles: false,
-      useAsmsTracks: false,
+      videoFormat: _live ? BetterPlayerVideoFormat.hls : null,
       bufferingConfiguration: const BetterPlayerBufferingConfiguration(
         minBufferMs: 8000,
         maxBufferMs: 30000,
@@ -254,13 +252,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
       },
     );
 
-                final ctrl = BetterPlayerController(
+    final ctrl = BetterPlayerController(
       BetterPlayerConfiguration(
         autoPlay: true,
-        startAt: start,
         fit: _fits[_fit],
         allowedScreenSleep: false,
-        handleLifecycle: false,
+        handleLifecycle: true,
+        
         controlsConfiguration: const BetterPlayerControlsConfiguration(
           showControls: false,
           enableSkips: false,
@@ -768,10 +766,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-                                      if (ctrl != null)
-            ExcludeFocus(
-              child: BetterPlayer(key: ValueKey(ctrl), controller: ctrl),
-            ),
+              if (ctrl != null) BetterPlayer(controller: ctrl),
               
               
               
@@ -799,46 +794,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     ],
                   ),
                 ),
-                                      if (!_chanList)
-              IgnorePointer(
-                ignoring: !_show,
-                child: FocusScope(
-                  canRequestFocus: _show,
-                  
-                  child: AnimatedOpacity(
-                    opacity: _show ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 140),
-                    child: _buildOverlay(ctrl != null),
-                  ),
-                ),
-              ),
-
+                                                if (_show && !_chanList) _buildOverlay(ctrl != null),
+          if (_chanList && _live) _buildChannelDrawer(),
               
-                          
-                          BackButtonListener(
-              onBackButtonPressed: () async {
-                if (_chanList) {
-                  setState(() {
-                    if (_showDrawerCats) {
-                      _showDrawerCats = false;
-                    } else {
-                      _chanList = false;
-                    }
-                  });
-                  _focus.requestFocus();
-                  return true;
-                }
-                if (_show) {
-                  setState(() => _show = false);
-                  _focus.requestFocus();
-                  return true;
-                }
-                return false;
-              },
-              child: _chanList && _live
-                  ? _buildChannelDrawer()
-                  : const SizedBox.shrink(),
-            ),
               
               
             ],
