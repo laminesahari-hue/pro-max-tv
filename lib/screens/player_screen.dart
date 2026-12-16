@@ -1456,16 +1456,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   onChanged: (v) {
                     ctrl?.seekTo(Duration(milliseconds: v.toInt()));
                     _bumpControls();
-                  },
-               ),
-                ),
-              ],
-            ),
+                     },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
-     Widget _buildChannelDrawer() {
+  Widget _buildChannelDrawer() {                                                                            
     final favItems = app.store.favorites(kind: Kind.live);
     final filtered = _selectedCat == 'all'
         ? _allChannels
