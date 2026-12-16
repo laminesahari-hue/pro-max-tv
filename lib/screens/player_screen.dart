@@ -88,9 +88,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_inited) return;
+
+        if (_inited) return;
     _inited = true;
-            
+    HardwareKeyboard.instance.addHandler(_onGlobalKey);
+    
     
     
     
@@ -493,7 +495,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
     });
   }
 
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    bool _onGlobalKey(KeyEvent event) {
+    if (!mounted) return false;
+    if (ModalRoute.of(context)?.isCurrent != true) return false;
+    return _onKey(_focus, event) == KeyEventResult.handled;
+      
+    }
+    KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+      
         if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
         }
@@ -718,7 +727,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _focus.dispose();
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    _activePlayers.remove(this);    
+    _activePlayers.remove(this);  
+    HardwareKeyboard.instance.removeHandler(_onGlobalKey);
+
     super.dispose();
     
     
@@ -757,12 +768,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-                            if (ctrl != null)
-                ExcludeFocus(
-                  child: RepaintBoundary(
-                    child: BetterPlayer(key: ValueKey(ctrl), controller: ctrl),
-                  ),
-                ),
+                                      if (ctrl != null)
+            ExcludeFocus(
+              child: BetterPlayer(key: ValueKey(ctrl), controller: ctrl),
+            ),
+              
               
               
               if (_buffering && _error == null)
