@@ -10,9 +10,8 @@ dependencies:
   flutter:
     sdk: flutter
   http: ^1.2.0
-  
-    better_player_plus: ^1.0.8
-    wakelock_plus: ^1.2.8
+  better_player_plus: ^1.0.8
+  wakelock_plus: ^1.2.8
  
       
   
