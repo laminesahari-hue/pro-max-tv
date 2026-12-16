@@ -1105,89 +1105,136 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
 
           // Barre d'info sans cadre + Paramètres à côté de Historique
-        if  (_live)
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 66,
-                      height: 44,
-                      child: _item.image.trim().isNotEmpty
-                          ? CachedNetworkImage(
-                              imageUrl: _item.image.trim(),
-                              fit: BoxFit.contain,
-                              errorWidget: (_, __, ___) => const Icon(
+                  if (_live)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              decoration: BoxDecoration(
+                color: const Color(0xE6161B26),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: const Color(0xFF94A3B8).withValues(alpha: 0.35),
+                  width: 1.2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.45),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 66,
+                        height: 46,
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: _item.image.trim().isNotEmpty
+                            ? CachedNetworkImage(
+                                imageUrl: _item.image.trim(),
+                                fit: BoxFit.contain,
+                                errorWidget: (_, __, ___) => const Icon(
                                   Icons.live_tv_rounded,
-                                  size: 30,
-                                  color: Colors.white70),
-                            )
-                          : const Icon(Icons.live_tv_rounded,
-                              size: 30, color: Colors.white70),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: _kNeon,
-                                  borderRadius: BorderRadius.circular(5),
+                                  size: 28,
+                                  color: Color(0xFFCBD5E1),
                                 ),
-                                child: Text(
-                                  '${_idx + 1}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w900,
+                              )
+                            : const Icon(
+                                Icons.live_tv_rounded,
+                                size: 28,
+                                color: Color(0xFFCBD5E1),
+                              ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF2563EB),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    '${_idx + 1}'.padLeft(3, '0'),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w900,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  _title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w900,
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    _title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w900,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            curProg != null
-                                ? '${_hm(curProg.start)} - ${_hm(curProg.end)}  •  ${curProg.title}'
-                                : 'Diffusion en direct',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF93C5FD),
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
+                              ],
                             ),
-                          ),
-                          if (curProg != null) ...[
-                            const SizedBox(height: 6),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(3),
-                              child: LinearProgressIndicator(
-                                value: progRatio,
-                                minHeight: 3.5,
-                                backgroundColor: Colors.white12,
-                                valueColor: AlwaysStoppedAnimation(_kNeon),
-                                                        ),
+                            const SizedBox(height: 5),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    curProg != null
+                                        ? curProg.title
+                                        : 'Diffusion en direct',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color(0xFFE2E8F0),
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                if (curProg != null) ...[
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    '${_hm(curProg.start)} - ${_hm(curProg.end)}',
+                                    style: const TextStyle(
+                                      color: Color(0xFF94A3B8),
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            if (curProg != null) ...[
+                              const SizedBox(height: 6),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: progRatio,
+                                  minHeight: 4,
+                                  backgroundColor: const Color(0x33CBD5E1),
+                                  valueColor: const AlwaysStoppedAnimation(
+                                    Color(0xFF3B82F6),
+                                  ),
+                                ),
                               ),
                             ],
                           ],
@@ -1196,187 +1243,89 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       const SizedBox(width: 14),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 11, vertical: 5),
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
-                          color: _kNeon,
-                          borderRadius: BorderRadius.circular(6),
+                          color: const Color(0x2694A3B8),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: const Color(0xFF60A5FA),
+                            width: 1,
+                          ),
                         ),
                         child: Text(
                           _qualityLabel(_item.name),
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: Color(0xFFDBEAFE),
                             fontSize: 12.5,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    height: 44,
+                  const SizedBox(height: 12),
+                  Divider(
+                    height: 1,
+                    color: const Color(0xFF94A3B8).withValues(alpha: 0.2),
+                  ),
+                  const SizedBox(height: 10),
+                                    SizedBox(
+                    height: 40,
                     child: Row(
                       children: [
-                        
-                        
-                                      InkWell(
-                                        autofocus: true,
-                onFocusChange: (f) {
-                  if (f) _bumpControls();
-                },
-                onTap: () {
-                  _bumpControls();
-                  _openCurrent();
-                },
-                borderRadius: BorderRadius.circular(8),
-                child: Builder(
-                  builder: (ctx) {
-                    final foc = Focus.of(ctx).hasFocus;
-                    return AnimatedContainer(
-                      duration: const Duration(milliseconds: 120),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: foc
-                            ? const Color(0xFFDC2626)
-                            : const Color(0xCC131826),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: foc ? Colors.white : Colors.white24,
-                          width: foc ? 2 : 1,
+                        _pillBtn(
+                          autofocus: true,
+                          icon: Icons.sensors_rounded,
+                          iconColor: const Color(0xFF60A5FA),
+                          label: 'Go Live',
+                          onTap: () {
+                            _bumpControls();
+                            _openCurrent();
+                          },
                         ),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.sensors_rounded,
-                              color: Color(0xFFEF4444), size: 18),
-                          SizedBox(width: 6),
-                          Text(
-                            'Go to Live',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                            ),
+                        if (_live && _findQualityVariants().length > 1) ...[
+                          const SizedBox(width: 10),
+                          _pillBtn(
+                            icon: Icons.hd_outlined,
+                            iconColor: const Color(0xFFCBD5E1),
+                            label: _qualityLabel(_item.name),
+                            onTap: _openQualityDialog,
                           ),
                         ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(width: 10),
-                            if (_live && _findQualityVariants().length > 1) ...[
-                InkWell(
-                  onFocusChange: (f) {
-                    if (f) _bumpControls();
-                  },
-                  onTap: _openQualityDialog,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Builder(
-                    builder: (ctx) {
-                      final foc = Focus.of(ctx).hasFocus;
-                      return AnimatedContainer(
-                        duration: const Duration(milliseconds: 120),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: foc ? _kNeon : const Color(0xCC131826),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: foc ? Colors.white : Colors.white24,
-                            width: foc ? 2 : 1,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.hd_outlined,
-                                color: Colors.white, size: 18),
-                            const SizedBox(width: 6),
-                            Text(
-                              _qualityLabel(_item.name),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(width: 10),
-              ],
-                        
-                                      InkWell(
-                
-                onFocusChange: (f) {
-                  if (f) _bumpControls();
-                },
-                onTap: () {
-                  _hide?.cancel();
-                  Navigator.of(context)
-                      .push(
-                        MaterialPageRoute(builder: (_) => const SettingsPage()),
-                      )
-                      .then((_) {
-                    if (mounted) _bumpControls();
-                  });
-                },
-                                        
-                          borderRadius: BorderRadius.circular(8),
-                          child: Builder(
-                            builder: (ctx) {
-                              final foc = Focus.of(ctx).hasFocus;
-                              return AnimatedContainer(
-                                duration: const Duration(milliseconds: 120),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: foc
-                                      ? _kNeon
-                                      : const Color(0xCC131826),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: foc ? Colors.white : Colors.white24,
-                                    width: foc ? 2 : 1,
+                        const SizedBox(width: 10),
+                        _pillBtn(
+                          icon: Icons.settings_outlined,
+                          iconColor: const Color(0xFFCBD5E1),
+                          label: 'Paramètres',
+                          onTap: () {
+                            _hide?.cancel();
+                            Navigator.of(context)
+                                .push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const SettingsPage(),
                                   ),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.settings_outlined,
-                                        color: Colors.white, size: 18),
-                                    SizedBox(width: 6),
-                                    Text(
-                                      'Paramètres',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
+                                )
+                                .then((_) {
+                                  if (mounted) _bumpControls();
+                                });
+                          },
                         ),
                         if (recents.isNotEmpty) ...[
                           const SizedBox(width: 14),
                           const Row(
                             children: [
-                              Icon(Icons.history_rounded,
-                                  color: Colors.white70, size: 18),
+                              Icon(
+                                Icons.history_rounded,
+                                color: Color(0xFF94A3B8),
+                                size: 17,
+                              ),
                               SizedBox(width: 6),
                               Text(
                                 'Historique',
                                 style: TextStyle(
-                                  color: Colors.white70,
+                                  color: Color(0xFFCBD5E1),
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -1392,10 +1341,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                   const SizedBox(width: 8),
                               itemBuilder: (_, i) {
                                 final r = recents[i];
-                                final targetIdx = _allChannels
-                                    .indexWhere((c) => c.id == r.id);
+                                final targetIdx = _allChannels.indexWhere(
+                                  (c) => c.id == r.id,
+                                );
                                 return InkWell(
-                                  
                                   onFocusChange: (f) {
                                     if (f) _bumpControls();
                                   },
@@ -1406,41 +1355,47 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                       _openCurrent();
                                     }
                                   },
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(20),
                                   child: Builder(
                                     builder: (ctx) {
                                       final foc = Focus.of(ctx).hasFocus;
                                       return AnimatedContainer(
-                                        duration:
-                                            const Duration(milliseconds: 120),
+                                        duration: const Duration(
+                                          milliseconds: 120,
+                                        ),
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 12, vertical: 6),
+                                          horizontal: 12,
+                                          vertical: 6,
+                                        ),
                                         decoration: BoxDecoration(
                                           color: foc
-                                              ? _kNeon
-                                              : const Color(0xCC131826),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
+                                              ? const Color(0xFF2563EB)
+                                              : const Color(0x2694A3B8),
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
                                           border: Border.all(
                                             color: foc
                                                 ? Colors.white
-                                                : Colors.white24,
-                                            width: foc ? 2 : 1,
+                                                : const Color(0x4D94A3B8),
+                                            width: foc ? 1.8 : 1,
                                           ),
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                                                                        if (r.image.trim().isNotEmpty) ...[
+                                            if (r.image.trim().isNotEmpty) ...[
                                               CachedNetworkImage(
                                                 imageUrl: r.image.trim(),
-                                                width: 24,
-                                                height: 20,
+                                                width: 22,
+                                                height: 18,
                                                 fit: BoxFit.contain,
                                                 errorWidget: (_, __, ___) =>
-                                                    const Icon(Icons.tv,
-                                                        size: 16,
-                                                        color: Colors.white70),
+                                                    const Icon(
+                                                      Icons.tv,
+                                                      size: 15,
+                                                      color: Color(0xFFCBD5E1),
+                                                    ),
                                               ),
                                               const SizedBox(width: 6),
                                             ],
@@ -1448,7 +1403,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                               r.name,
                                               style: const TextStyle(
                                                 color: Colors.white,
-                                                fontSize: 13,
+                                                fontSize: 12.5,
                                                 fontWeight: FontWeight.w700,
                                               ),
                                             ),
@@ -1466,52 +1421,29 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     ),
                   ),
                 ],
-              )
+              ),
+            )
           else if (ready && vp != null && vp.value.initialized)
             Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    IconButton(
-                      iconSize: 38,
-                      icon: const Icon(Icons.replay_10, color: Colors.white),
-                      onPressed: () {
-                        final pos =
-                            vp.value.position - const Duration(seconds: 10);
-                        ctrl?.seekTo(
-                            pos < Duration.zero ? Duration.zero : pos);
-                        _bumpControls();
-                      },
-                    ),
-                    const SizedBox(width: 24),
-                    IconButton(
-                      iconSize: 54,
-                      icon: Icon(
-                        isPlaying
-                            ? Icons.pause_circle_filled
-                            : Icons.play_circle_filled,
+                    Text(
+                      _fmt(vp.value.position),
+                      style: const TextStyle(
                         color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
                       ),
-                      onPressed: () {
-                        isPlaying ? ctrl?.pause() : ctrl?.play();
-                        _bumpControls();
-                      },
                     ),
-                    const SizedBox(width: 24),
-                    IconButton(
-                      iconSize: 38,
-                      icon: const Icon(Icons.forward_10, color: Colors.white),
-                      onPressed: () {
-                        final dur = vp.value.duration ?? Duration.zero;
-                        final pos =
-                            vp.value.position + const Duration(seconds: 10);
-                        ctrl?.seekTo(pos > dur ? dur : pos);
-                        _bumpControls();
-                      },
-                    ),
-                  ],
-                ),
+                    Expanded(
+                      child:
+                      
+            
+                
+                  
+                
                 Slider(
                   activeColor: _kNeon,
                   inactiveColor: Colors.white24,
