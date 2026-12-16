@@ -252,17 +252,24 @@ class _PlayerScreenState extends State<PlayerScreen> {
       },
     );
 
-        final ctrl = BetterPlayerController(
+                final ctrl = BetterPlayerController(
       BetterPlayerConfiguration(
         autoPlay: true,
         startAt: start,
         fit: _fits[_fit],
         allowedScreenSleep: false,
-        handleLifecycle: true,
-        
+        handleLifecycle: false,
         controlsConfiguration: const BetterPlayerControlsConfiguration(
           showControls: false,
+          enableSkips: false,
+          enableFullscreen: false,
+          enablePip: false,
+          enablePlayPause: false,
+          enableMute: false,
+          enableProgressText: false,
+          enableProgressBar: false,
         ),
+        
         eventListener: (event) {
           if (!mounted || gen != _gen) return;
           final type = event.betterPlayerEventType;
@@ -291,6 +298,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             _stallTimer?.cancel();
             _retries = 0;
             setState(() => _buffering = false);
+            _focus.requestFocus();
             if (_live && !(_controller?.isPlaying() ?? true)) {
               _controller?.play();
             }
@@ -367,15 +375,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
     });
     _bumpControls();
     _zapDebounce?.cancel();
-    _zapDebounce = Timer(const Duration(milliseconds: 300), _openCurrent);
+    _zapDebounce = Timer(const Duration(milliseconds: 500), _openCurrent);
   }
 
-  void _bumpControls() {
+    void _bumpControls() {
     _hide?.cancel();
     _hide = Timer(const Duration(seconds: 5), () {
-      if (mounted && !_chanList) setState(() => _show = false);
+      if (mounted && !_chanList) {
+        setState(() => _show = false);
+        _focus.requestFocus();
+      }
     });
-  }
+    }
+  
       void _runRemoteAction(String action) {
     final st = app.store;
     switch (action) {
@@ -792,9 +804,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
               ),
 
               
-                          if (_chanList && _live)
-              BackButtonListener(
-                onBackButtonPressed: () async {
+                          
+                          BackButtonListener(
+              onBackButtonPressed: () async {
+                if (_chanList) {
                   setState(() {
                     if (_showDrawerCats) {
                       _showDrawerCats = false;
@@ -804,9 +817,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   });
                   _focus.requestFocus();
                   return true;
-                },
-                child: _buildChannelDrawer(),
-              ),
+                }
+                if (_show) {
+                  setState(() => _show = false);
+                  _focus.requestFocus();
+                  return true;
+                }
+                return false;
+              },
+              child: _chanList && _live
+                  ? _buildChannelDrawer()
+                  : const SizedBox.shrink(),
+            ),
+              
               
             ],
           ),
@@ -1050,7 +1073,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
 
           // Barre d'info sans cadre + Paramètres à côté de Historique
-          if (_live)
+        if  (_live)
             Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
