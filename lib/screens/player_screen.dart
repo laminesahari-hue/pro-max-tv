@@ -511,6 +511,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (k == LogicalKeyboardKey.escape ||
         k == LogicalKeyboardKey.goBack ||
         k == LogicalKeyboardKey.browserBack) {
+      if (event is KeyRepeatEvent) return KeyEventResult.handled;
          if (_chanList) {
      setState(() {
        if (_showDrawerCats) {
@@ -531,6 +532,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
 
      if (_chanList) {
+
+           
+       
    if (k == LogicalKeyboardKey.arrowLeft && !_showDrawerCats) {
      setState(() => _showDrawerCats = true);
      return KeyEventResult.handled;
@@ -577,11 +581,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
           k == LogicalKeyboardKey.numpadEnter ||
           k == LogicalKeyboardKey.gameButtonA) {
         _bumpControls();
-                final hasChildFocus = FocusManager.instance.primaryFocus != null &&
-            FocusManager.instance.primaryFocus != _focus;
-        if (hasChildFocus) return KeyEventResult.ignored;
+                        final pf = FocusManager.instance.primaryFocus;
+        if (pf != null && pf != _focus) {
+          if (k == LogicalKeyboardKey.arrowRight) {
+            pf.focusInDirection(TraversalDirection.right);
+            return KeyEventResult.handled;
+          }
+          if (k == LogicalKeyboardKey.arrowLeft) {
+            pf.focusInDirection(TraversalDirection.left);
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        }
         _focus.nextFocus();
         return KeyEventResult.handled;
+        
         
       }
       if (k == LogicalKeyboardKey.arrowUp && _live) {
@@ -1331,7 +1345,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 final targetIdx = _allChannels
                                     .indexWhere((c) => c.id == r.id);
                                 return InkWell(
-                                  autofocus: i == 0,
+                                  
                                   onFocusChange: (f) {
                                     if (f) _bumpControls();
                                   },
