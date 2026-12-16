@@ -508,29 +508,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final k = event.logicalKey;
     final st = app.store;
 
-    if (k == LogicalKeyboardKey.escape ||
-        k == LogicalKeyboardKey.goBack ||
-        k == LogicalKeyboardKey.browserBack) {
-      if (event is KeyRepeatEvent) return KeyEventResult.handled;
-         if (_chanList) {
-     setState(() {
-       if (_showDrawerCats) {
-         _showDrawerCats = false;
-       } else {
-         _chanList = false;
-       }
-     });
-     return KeyEventResult.handled;
-         }
-      
-      if (_show) {
-        setState(() => _show = false);
-        return KeyEventResult.handled;
-      }
-      Navigator.of(context).maybePop();
-      return KeyEventResult.handled;
-    }
-
      if (_chanList) {
 
            
@@ -764,7 +741,28 @@ class _PlayerScreenState extends State<PlayerScreen> {
          onKeyEvent: _onKey,
       
       
-      child: Scaffold(
+            child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) return;
+          if (_chanList) {
+            setState(() {
+              if (_showDrawerCats) {
+                _showDrawerCats = false;
+              } else {
+                _chanList = false;
+              }
+            });
+            return;
+          }
+          if (_show) {
+            setState(() => _show = false);
+            return;
+          }
+          Navigator.of(context).pop();
+        },
+        child: Scaffold(
+
         backgroundColor: Colors.black,
         body: GestureDetector(
           onTap: () {
@@ -817,6 +815,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
         ),
       ),
+              ),
     );
   }
   
