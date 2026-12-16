@@ -1457,6 +1457,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     ctrl?.seekTo(Duration(milliseconds: v.toInt()));
                     _bumpControls();
                   },
+               ),
                 ),
               ],
             ),
