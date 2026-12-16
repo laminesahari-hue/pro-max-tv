@@ -60,8 +60,8 @@ jobs:
           key: gradle-mytvmax-${{ hashFiles('pubspec.yaml') }}
           restore-keys: |
             gradle-mytvmax-                 
-       - name: Miroir Maven Central (anti-429)
-         run: |
+      - name: Miroir Maven Central (anti-429)
+        run: |
           mkdir -p ~/.gradle/init.d
           cat << 'EOF' > ~/.gradle/init.d/mirror.gradle
           beforeSettings { settings ->
@@ -73,6 +73,7 @@ jobs:
             }
           }
           EOF
+          
           
       - name: Build APK universel
         run: flutter build apk --release
