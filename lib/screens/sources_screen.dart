@@ -85,7 +85,6 @@ class _SourcesScreenState extends State<SourcesScreen> {
   @override
   Widget build(BuildContext context) {
     final list = app.store.profiles;
-    final hasFree = list.any((p) => p.id == 'free');
     return Scaffold(
       appBar: AppBar(title: const Text('Sources & playlists')),
       body: ListView(
@@ -118,17 +117,6 @@ class _SourcesScreenState extends State<SourcesScreen> {
               ),
             ),
           ),
-          if (!hasFree)
-            TvNavTile(
-              icon: Icons.live_tv,
-              title: 'Ajouter les chaînes gratuites',
-              subtitle: 'France 24, Al Jazeera…',
-              onTap: () async {
-                await app.onAdd(const Profile(
-                    id: 'free', name: 'Chaînes gratuites', type: 'free'));
-                if (mounted) _toRoot();
-              },
-            ),
         ],
       ),
     );
