@@ -76,6 +76,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _show = true;
   bool _showDrawerCats = false;
   bool _showDrawerMenu = false;
+    DateTime? _lastDrawerTap;
+  
   final Map<String, Programme?> _drawerEpg = {};
   
   bool _chanList = false;
@@ -513,8 +515,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final st = app.store;
 
      
-    if (_chanList) {
+        if (_chanList) {
       if (k == LogicalKeyboardKey.arrowLeft) {
+        final now = DateTime.now();
+        if (_lastDrawerTap != null &&
+            now.difference(_lastDrawerTap!) < const Duration(milliseconds: 250)) {
+          return KeyEventResult.handled;
+        }
+        _lastDrawerTap = now;
         if (!_showDrawerCats) {
           setState(() => _showDrawerCats = true);
           return KeyEventResult.handled;
@@ -522,8 +530,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
           setState(() => _showDrawerMenu = true);
           return KeyEventResult.handled;
         }
+        return KeyEventResult.handled;
       }
       if (k == LogicalKeyboardKey.arrowRight) {
+        final now = DateTime.now();
+        if (_lastDrawerTap != null &&
+            now.difference(_lastDrawerTap!) < const Duration(milliseconds: 250)) {
+          return KeyEventResult.handled;
+        }
+        _lastDrawerTap = now;
         if (_showDrawerMenu) {
           setState(() => _showDrawerMenu = false);
           return KeyEventResult.handled;
@@ -531,9 +546,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
           setState(() => _showDrawerCats = false);
           return KeyEventResult.handled;
         }
+        return KeyEventResult.handled;
       }
       return KeyEventResult.ignored;
-    }
+        }
+      
        
            
        
@@ -654,14 +671,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
     void _handleNativeKey(String key) {
     if (key == 'back') {
-      if (_chanList) {
+            if (_chanList) {
         setState(() {
-          if (_showDrawerCats) {
+          if (_showDrawerMenu) {
+            _showDrawerMenu = false;
+          } else if (_showDrawerCats) {
             _showDrawerCats = false;
           } else {
             _chanList = false;
           }
         });
+            }
+      
       } else if (_show) {
         setState(() => _show = false);
       }
@@ -669,13 +690,34 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
 
     if (_chanList) {
-      if (key == 'left' && !_showDrawerCats) {
-        setState(() => _showDrawerCats = true);
-      } else if (key == 'right' && _showDrawerCats) {
-        setState(() => _showDrawerCats = false);
+      if (key == 'left') {
+        final now = DateTime.now();
+        if (_lastDrawerTap != null &&
+            now.difference(_lastDrawerTap!) < const Duration(milliseconds: 250)) {
+          return;
+        }
+        _lastDrawerTap = now;
+        if (!_showDrawerCats) {
+          setState(() => _showDrawerCats = true);
+        } else if (!_showDrawerMenu) {
+          setState(() => _showDrawerMenu = true);
+        }
+      } else if (key == 'right') {
+        final now = DateTime.now();
+        if (_lastDrawerTap != null &&
+            now.difference(_lastDrawerTap!) < const Duration(milliseconds: 250)) {
+          return;
+        }
+        _lastDrawerTap = now;
+        if (_showDrawerMenu) {
+          setState(() => _showDrawerMenu = false);
+        } else if (_showDrawerCats) {
+          setState(() => _showDrawerCats = false);
+        }
       }
       return;
     }
+  
 
     if (_show) {
       _bumpControls();
@@ -1511,7 +1553,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     ];
 
     final screenW = MediaQuery.of(context).size.width;
-    final colW = (screenW * 0.24).clamp(210.0, 320.0);
+        final colW = (screenW * 0.28).clamp(250.0, 380.0);
+      
     final openCols = 1 + (_showDrawerCats ? 1 : 0) + (_showDrawerMenu ? 1 : 0);
     final drawerW = colW * openCols;
 
