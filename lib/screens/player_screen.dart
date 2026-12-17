@@ -681,7 +681,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             _chanList = false;
           }
         });
-            }
+            
       
       } else if (_show) {
         setState(() => _show = false);
