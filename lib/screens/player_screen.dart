@@ -75,6 +75,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   int _gen = 0;
   bool _show = true;
   bool _showDrawerCats = false;
+  bool _showDrawerMenu = false;
   final Map<String, Programme?> _drawerEpg = {};
   
   bool _chanList = false;
@@ -511,13 +512,34 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final k = event.logicalKey;
     final st = app.store;
 
-     if (_chanList) {
-
+     
+    if (_chanList) {
+      if (k == LogicalKeyboardKey.arrowLeft) {
+        if (!_showDrawerCats) {
+          setState(() => _showDrawerCats = true);
+          return KeyEventResult.handled;
+        } else if (!_showDrawerMenu) {
+          setState(() => _showDrawerMenu = true);
+          return KeyEventResult.handled;
+        }
+      }
+      if (k == LogicalKeyboardKey.arrowRight) {
+        if (_showDrawerMenu) {
+          setState(() => _showDrawerMenu = false);
+          return KeyEventResult.handled;
+        } else if (_showDrawerCats) {
+          setState(() => _showDrawerCats = false);
+          return KeyEventResult.handled;
+        }
+      }
+      return KeyEventResult.ignored;
+    }
+       
            
        
 
-   return KeyEventResult.ignored;
-     }
+   
+     
     
   
 
@@ -1464,7 +1486,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       ),
     );
      }
-        Widget _buildChannelDrawer() {
+    Widget _buildChannelDrawer() {
     final favItems = app.store.favorites(kind: Kind.live);
     final filtered = _selectedCat == 'all'
         ? _allChannels
@@ -1489,7 +1511,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     ];
 
     final screenW = MediaQuery.of(context).size.width;
-    final drawerW = (screenW * 0.72).clamp(630.0, 960.0);
+    final colW = (screenW * 0.24).clamp(210.0, 320.0);
+    final openCols = 1 + (_showDrawerCats ? 1 : 0) + (_showDrawerMenu ? 1 : 0);
+    final drawerW = colW * openCols;
 
     final menuItems = <({IconData icon, String label, VoidCallback onTap})>[
       (
@@ -1531,215 +1555,219 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
           child: Row(
             children: [
-              // --- COLONNE 1 : MENU & PARAMÈTRES (1/3) ---
-              Expanded(
-                flex: 1,
-                child: Container(
-                  decoration: const BoxDecoration(
-                    color: Color(0xB8050810),
-                    border: Border(right: BorderSide(color: Colors.white12)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(16, 18, 14, 10),
-                        child: Row(
-                          children: [
-                            Icon(Icons.settings_rounded,
-                                color: Colors.white70, size: 16),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Paramètres',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w800,
+              // --- COLONNE 1 : MENU & PARAMÈTRES (s'ouvre au 2e clic Gauche) ---
+              if (_showDrawerMenu)
+                Expanded(
+                  flex: 1,
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      color: Color(0xB8050810),
+                      border: Border(right: BorderSide(color: Colors.white12)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(16, 18, 14, 10),
+                          child: Row(
+                            children: [
+                              Icon(Icons.settings_rounded,
+                                  color: Colors.white70, size: 16),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Paramètres',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      const Divider(color: Colors.white12, height: 1),
-                      Expanded(
-                        child: ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 18),
-                          itemCount: menuItems.length,
-                          itemBuilder: (_, i) {
-                            final m = menuItems[i];
-                            final sel = (i == 1 && _selectedCat == 'fav') ||
-                                (i == 2 && _selectedCat == 'all');
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 3),
-                              child: InkWell(
-                                autofocus: false,
-                                onTap: m.onTap,
-                                borderRadius: BorderRadius.circular(8),
-                                child: Builder(
-                                  builder: (ctx) {
-                                    final focused = Focus.of(ctx).hasFocus;
-                                    return Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 12, vertical: 10),
-                                      decoration: BoxDecoration(
-                                        color: focused
-                                            ? Colors.white
-                                                .withValues(alpha: 0.22)
-                                            : sel
-                                                ? Colors.white
-                                                    .withValues(alpha: 0.12)
-                                                : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
+                        const Divider(color: Colors.white12, height: 1),
+                        Expanded(
+                          child: ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 18),
+                            itemCount: menuItems.length,
+                            itemBuilder: (_, i) {
+                              final m = menuItems[i];
+                              final sel = (i == 1 && _selectedCat == 'fav') ||
+                                  (i == 2 && _selectedCat == 'all');
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 3),
+                                child: InkWell(
+                                  autofocus: false,
+                                  onTap: m.onTap,
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Builder(
+                                    builder: (ctx) {
+                                      final focused = Focus.of(ctx).hasFocus;
+                                      return Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 10),
+                                        decoration: BoxDecoration(
                                           color: focused
-                                              ? Colors.white70
-                                              : Colors.transparent,
-                                          width: 1.2,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Icon(
-                                            m.icon,
-                                            size: 16,
-                                            color: (focused || sel)
-                                                ? Colors.white
-                                                : Colors.white60,
+                                              ? Colors.white
+                                                  .withValues(alpha: 0.22)
+                                              : sel
+                                                  ? Colors.white
+                                                      .withValues(alpha: 0.12)
+                                                  : Colors.transparent,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: focused
+                                                ? Colors.white70
+                                                : Colors.transparent,
+                                            width: 1.2,
                                           ),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: Text(
-                                              m.label,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                color: (focused || sel)
-                                                    ? Colors.white
-                                                    : Colors.white70,
-                                                fontSize: 13.5,
-                                                fontWeight: (focused || sel)
-                                                    ? FontWeight.w800
-                                                    : FontWeight.w500,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              m.icon,
+                                              size: 16,
+                                              color: (focused || sel)
+                                                  ? Colors.white
+                                                  : Colors.white60,
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Text(
+                                                m.label,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  color: (focused || sel)
+                                                      ? Colors.white
+                                                      : Colors.white70,
+                                                  fontSize: 13.5,
+                                                  fontWeight: (focused || sel)
+                                                      ? FontWeight.w800
+                                                      : FontWeight.w500,
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 ),
-                              ),
-                            );
-                          },
+                              );
+                            },
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-                            // --- COLONNE 2 : CATÉGORIES / GROUPES (1/3) ---
-              Expanded(
-                flex: 1,
-                child: Container(
-                  decoration: const BoxDecoration(
-                    color: Color(0xB8050810),
-                    border: Border(right: BorderSide(color: Colors.white12)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(16, 18, 14, 10),
-                        child: Row(
-                          children: [
-                            Icon(Icons.folder_outlined,
-                                color: Colors.white60, size: 15),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'CATÉGORIES',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.8,
+                            // --- COLONNE 2 : CATÉGORIES / GROUPES (s'ouvre au 1er clic Gauche) ---
+              if (_showDrawerCats)
+                Expanded(
+                  flex: 1,
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      color: Color(0xB8050810),
+                      border: Border(right: BorderSide(color: Colors.white12)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(16, 18, 14, 10),
+                          child: Row(
+                            children: [
+                              Icon(Icons.folder_outlined,
+                                  color: Colors.white60, size: 15),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'CATÉGORIES',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.8,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      const Divider(color: Colors.white12, height: 1),
-                      Expanded(
-                        child: ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 18),
-                          itemCount: drawerCats.length,
-                          itemBuilder: (_, i) {
-                            final cat = drawerCats[i];
-                            final sel = cat.id == _selectedCat;
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 3),
-                              child: InkWell(
-                                autofocus: false,
-                                borderRadius: BorderRadius.circular(8),
-                                onTap: () => setState(() {
-                                  _selectedCat = cat.id;
-                                }),
-                                child: Builder(
-                                  builder: (ctx) {
-                                    final focused = Focus.of(ctx).hasFocus;
-                                    return Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 12, vertical: 10),
-                                      decoration: BoxDecoration(
-                                        color: focused
-                                            ? Colors.white
-                                                .withValues(alpha: 0.22)
-                                            : sel
-                                                ? Colors.white
-                                                    .withValues(alpha: 0.12)
-                                                : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
+                        const Divider(color: Colors.white12, height: 1),
+                        Expanded(
+                          child: ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 18),
+                            itemCount: drawerCats.length,
+                            itemBuilder: (_, i) {
+                              final cat = drawerCats[i];
+                              final sel = cat.id == _selectedCat;
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 3),
+                                child: InkWell(
+                                  autofocus: false,
+                                  borderRadius: BorderRadius.circular(8),
+                                  onTap: () => setState(() {
+                                    _selectedCat = cat.id;
+                                  }),
+                                  child: Builder(
+                                    builder: (ctx) {
+                                      final focused = Focus.of(ctx).hasFocus;
+                                      return Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 10),
+                                        decoration: BoxDecoration(
                                           color: focused
-                                              ? Colors.white70
-                                              : Colors.transparent,
-                                          width: 1.2,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        cat.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: (focused || sel)
                                               ? Colors.white
-                                              : Colors.white70,
-                                          fontSize: 13.5,
-                                          fontWeight: (focused || sel)
-                                              ? FontWeight.w800
-                                              : FontWeight.w500,
+                                                  .withValues(alpha: 0.22)
+                                              : sel
+                                                  ? Colors.white
+                                                      .withValues(alpha: 0.12)
+                                                  : Colors.transparent,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: focused
+                                                ? Colors.white70
+                                                : Colors.transparent,
+                                            width: 1.2,
+                                          ),
                                         ),
-                                      ),
-                                    );
-                                  },
+                                        child: Text(
+                                          cat.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: (focused || sel)
+                                                ? Colors.white
+                                                : Colors.white70,
+                                            fontSize: 13.5,
+                                            fontWeight: (focused || sel)
+                                                ? FontWeight.w800
+                                                : FontWeight.w500,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 ),
-                              ),
-                            );
-                          },
+                              );
+                            },
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-                            // --- COLONNE 3 : LISTE DES CHAÎNES (1/3) ---
+                            // --- COLONNE 3 : LISTE DES CHAÎNES (toujours visible à droite) ---
               Expanded(
                 flex: 1,
                 child: Column(
@@ -1764,6 +1792,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               ),
                             ),
                           ),
+                          if (!_showDrawerMenu)
+                            Text(
+                              !_showDrawerCats ? '◀ Groupes' : '◀ Menu',
+                              style: const TextStyle(
+                                color: Colors.white38,
+                                fontSize: 11,
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -1801,6 +1837,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                     _idx = realIdx;
                                     _chanList = false;
                                     _showDrawerCats = false;
+                                    _showDrawerMenu = false;
                                   });
                                   _openCurrent();
                                 }
@@ -1905,7 +1942,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                                     fontSize: 11.5,
                                                   ),
                                                 ),
-                                              ],
+                                                
+                                                                    ],
                                             ],
                                           ),
                                         ),
@@ -1917,7 +1955,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             ),
                           );
                         },
-                                              ),
+                      ),
                     ),
                   ],
                 ),
@@ -1929,3 +1967,5 @@ class _PlayerScreenState extends State<PlayerScreen> {
     );
   }
 }
+
+                                                          
