@@ -718,7 +718,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       return;
     }
   
-
+ 
     if (_show) {
       _bumpControls();
       if (key == 'up' && _live) {
