@@ -530,7 +530,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
           setState(() => _showDrawerMenu = true);
           return KeyEventResult.handled;
         }
-        return KeyEventResult.handled;
+        return KeyEventResult.ignored;
+        
       }
       if (k == LogicalKeyboardKey.arrowRight) {
         final now = DateTime.now();
@@ -1644,7 +1645,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               return Padding(
                                 padding: const EdgeInsets.only(bottom: 3),
                                 child: InkWell(
-                                  autofocus: false,
+                                  autofocus: _showDrawerMenu && i == 0,
+                                  
                                   onTap: m.onTap,
                                   borderRadius: BorderRadius.circular(8),
                                   child: Builder(
@@ -1756,7 +1758,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               return Padding(
                                 padding: const EdgeInsets.only(bottom: 3),
                                 child: InkWell(
-                                  autofocus: false,
+                                  autofocus: _showDrawerCats && !_showDrawerMenu && cat.id == _selectedCat,
+                                  
                                   borderRadius: BorderRadius.circular(8),
                                   onTap: () => setState(() {
                                     _selectedCat = cat.id;
@@ -1871,7 +1874,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 3),
                             child: InkWell(
-                              autofocus: active || i == 0,
+                              autofocus: !_showDrawerCats && !_showDrawerMenu && (active || i == 0),
+                              
                               borderRadius: BorderRadius.circular(8),
                               onTap: () {
                                 if (realIdx >= 0) {
