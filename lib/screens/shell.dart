@@ -139,7 +139,8 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final st = app.store;
-    const electricBlue = Color(0xFF2D6BFF);
+    const electricBlue = Color(0xFFE2E8F0);
+    
     const bgDark = Color(0xFF0A0D16);
     final isWide = MediaQuery.of(context).size.width >= 720;
 
@@ -412,7 +413,12 @@ class _SideNavItemState extends State<_SideNavItem> {
             child: Icon(
               widget.icon,
               size: 22,
-              color: active ? Colors.white : Colors.white60,
+                            color: _focused
+                  ? const Color(0xFF0F172A)
+                  : active
+                      ? Colors.white
+                      : Colors.white60,
+              
             ),
           ),
         ),
