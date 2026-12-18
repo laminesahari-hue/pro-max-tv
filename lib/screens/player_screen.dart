@@ -13,7 +13,8 @@ import '../core/scope.dart';
 import '../data/catalog_repository.dart';
 import 'settings_screen.dart';
 
-const _kNeon = Color(0xFF2D6BFF);
+const _kNeon = Color(0xFFE2E8F0);
+
 
 
 String _fmt(Duration d) {
@@ -58,6 +59,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   BetterPlayerController? _controller;
 
   final _focus = FocusNode();
+    final _drawerMenuFocus = FocusNode();
+  
   Timer? _hide, _save, _retryTimer, _zapDebounce, _stallTimer;
     Timer? _numTimer;
   String _numBuf = '';
@@ -526,10 +529,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
         if (!_showDrawerCats) {
           setState(() => _showDrawerCats = true);
           return KeyEventResult.handled;
-        } else if (!_showDrawerMenu) {
+                } else if (!_showDrawerMenu) {
           setState(() => _showDrawerMenu = true);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _drawerMenuFocus.requestFocus();
+          });
           return KeyEventResult.handled;
         }
+        
         return KeyEventResult.ignored;
         
       }
@@ -582,48 +589,41 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _runRemoteAction(st.get<String>('rc_ch_up', 'channel_up'));
       return KeyEventResult.handled;
     }
-    if (k == LogicalKeyboardKey.channelDown) {
-      _runRemoteAction(st.get<String>('rc_ch_down', 'channel_down'));
-      return KeyEventResult.handled;
-    }
-            if (_show) {
+        if (_show) {
       if (k == LogicalKeyboardKey.arrowLeft ||
           k == LogicalKeyboardKey.arrowRight ||
-          k == LogicalKeyboardKey.select ||
+          k == LogicalKeyboardKey.arrowUp ||
+          k == LogicalKeyboardKey.arrowDown) {
+        _bumpControls();
+        final pf = FocusManager.instance.primaryFocus;
+        if (pf != null && pf != _focus) {
+          final dir = switch (k) {
+            LogicalKeyboardKey.arrowRight => TraversalDirection.right,
+            LogicalKeyboardKey.arrowLeft => TraversalDirection.left,
+            LogicalKeyboardKey.arrowUp => TraversalDirection.up,
+            _ => TraversalDirection.down,
+          };
+          if (pf.focusInDirection(dir)) {
+            return KeyEventResult.handled;
+          }
+          if (k == LogicalKeyboardKey.arrowDown) {
+            setState(() => _show = false);
+            _focus.requestFocus();
+            return KeyEventResult.handled;
+          }
+        }
+        _focus.nextFocus();
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.select ||
           k == LogicalKeyboardKey.enter ||
           k == LogicalKeyboardKey.numpadEnter ||
           k == LogicalKeyboardKey.gameButtonA) {
         _bumpControls();
-                        final pf = FocusManager.instance.primaryFocus;
-        if (pf != null && pf != _focus) {
-          if (k == LogicalKeyboardKey.arrowRight) {
-            pf.focusInDirection(TraversalDirection.right);
-            return KeyEventResult.handled;
-          }
-          if (k == LogicalKeyboardKey.arrowLeft) {
-            pf.focusInDirection(TraversalDirection.left);
-            return KeyEventResult.handled;
-          }
-          return KeyEventResult.ignored;
-        }
-        _focus.nextFocus();
-        return KeyEventResult.handled;
-        
-        
+        return KeyEventResult.ignored;
       }
-      if (k == LogicalKeyboardKey.arrowUp && _live) {
-        setState(() {
-          _show = false;
-          _chanList = true;
-          _showDrawerCats = false;
-        });
-        return KeyEventResult.handled;
-      }
-      if (k == LogicalKeyboardKey.arrowDown) {
-        setState(() => _show = false);
-        return KeyEventResult.handled;
-      }
-            }
+    }
+
     
     
     if (k == LogicalKeyboardKey.arrowUp) {
@@ -1228,13 +1228,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF2563EB),
+                                    color: const Color(0xFFE2E8F0),
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
                                     '${_idx + 1}'.padLeft(3, '0'),
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: Color(0xFF0F172A),
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w900,
                                     ),
@@ -1294,7 +1294,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                   minHeight: 4,
                                   backgroundColor: const Color(0x33CBD5E1),
                                   valueColor: const AlwaysStoppedAnimation(
-                                    Color(0xFF3B82F6),
+                                    Color(0xFFE2E8F0),
                                   ),
                                 ),
                               ),
@@ -1312,7 +1312,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           color: const Color(0x2694A3B8),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: const Color(0xFF60A5FA),
+                            const Color(0xFFE2E8F0),
                             width: 1,
                           ),
                         ),
@@ -1340,7 +1340,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         _pillBtn(
                           autofocus: true,
                           icon: Icons.sensors_rounded,
-                          iconColor: const Color(0xFF60A5FA),
+                          iconColor: const Color(0xFFE2E8F0),
                           label: 'Go Live',
                           onTap: () {
                             _bumpControls();
@@ -1374,107 +1374,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 });
                           },
                         ),
-                        if (recents.isNotEmpty) ...[
-                          const SizedBox(width: 14),
-                          const Row(
-                            children: [
-                              Icon(
-                                Icons.history_rounded,
-                                color: Color(0xFF94A3B8),
-                                size: 17,
-                              ),
-                              SizedBox(width: 6),
-                              Text(
-                                'Historique',
-                                style: TextStyle(
-                                  color: Color(0xFFCBD5E1),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: recents.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(width: 8),
-                              itemBuilder: (_, i) {
-                                final r = recents[i];
-                                final targetIdx = _allChannels.indexWhere(
-                                  (c) => c.id == r.id,
-                                );
-                                return InkWell(
-                                  onFocusChange: (f) {
-                                    if (f) _bumpControls();
-                                  },
-                                  onTap: () {
-                                    if (targetIdx >= 0) {
-                                      _lastIdx = _idx;
-                                      setState(() => _idx = targetIdx);
-                                      _openCurrent();
-                                    }
-                                  },
-                                  borderRadius: BorderRadius.circular(20),
-                                  child: Builder(
-                                    builder: (ctx) {
-                                      final foc = Focus.of(ctx).hasFocus;
-                                      return AnimatedContainer(
-                                        duration: const Duration(
-                                          milliseconds: 120,
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: foc
-                                              ? const Color(0xFF2563EB)
-                                              : const Color(0x2694A3B8),
-                                          borderRadius: BorderRadius.circular(
-                                            20,
-                                          ),
-                                          border: Border.all(
-                                            color: foc
-                                                ? Colors.white
-                                                : const Color(0x4D94A3B8),
-                                            width: foc ? 1.8 : 1,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            if (r.image.trim().isNotEmpty) ...[
-                                              CachedNetworkImage(
-                                                imageUrl: r.image.trim(),
-                                                width: 22,
-                                                height: 18,
-                                                fit: BoxFit.contain,
-                                                errorWidget: (_, __, ___) =>
-                                                    const Icon(
-                                                      Icons.tv,
-                                                      size: 15,
-                                                      color: Color(0xFFCBD5E1),
-                                                    ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                            ],
-                                            Text(
-                                              r.name,
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 12.5,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                );
+                        
                               },
                             ),
                           ),
@@ -1646,6 +1546,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 padding: const EdgeInsets.only(bottom: 3),
                                 child: InkWell(
                                   autofocus: _showDrawerMenu && i == 0,
+                                 focusNode: i == 0 ? _drawerMenuFocus : null,
                                   
                                   onTap: m.onTap,
                                   borderRadius: BorderRadius.circular(8),
