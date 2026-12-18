@@ -137,7 +137,8 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    const netflixRed = Color(0xFF2D6BFF);
+    const netflixRed = Color(0xFFE2E8F0);
+    
     
 
     return FutureBuilder<void>(
@@ -364,7 +365,7 @@ class _FullscreenShowcase extends StatelessWidget {
                       child: Text(
                         kindLabel.toUpperCase(),
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: Color(0xFF0F172A),
                           fontSize: 10.5,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 0.8,
@@ -429,7 +430,7 @@ class _FullscreenShowcase extends StatelessWidget {
                       onPressed: () => onTapItem(active),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: accent,
-                        foregroundColor: Colors.white,
+                        foregroundColor: Color(0xFF0F172A),
                         padding: const EdgeInsets.symmetric(
                             horizontal: 20, vertical: 10),
                         shape: RoundedRectangleBorder(
