@@ -1312,7 +1312,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           color: const Color(0x2694A3B8),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            const Color(0xFFE2E8F0),
+                        
+                            color: const Color(0xFFE2E8F0),
+                            
                             width: 1,
                           ),
                         ),
@@ -1375,7 +1377,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           },
                         ),
                         
-                              },
+                              
                             ),
                           ),
                         ],
