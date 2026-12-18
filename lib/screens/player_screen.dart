@@ -1476,10 +1476,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
     ];
 
     final screenW = MediaQuery.of(context).size.width;
-        final colW = (screenW * 0.28).clamp(250.0, 380.0);
+            final drawerW = screenW *
+        (_showDrawerMenu
+            ? 0.70
+            : _showDrawerCats
+                ? 0.52
+                : 0.30);
       
-    final openCols = 1 + (_showDrawerCats ? 1 : 0) + (_showDrawerMenu ? 1 : 0);
-    final drawerW = colW * openCols;
 
     final menuItems = <({IconData icon, String label, VoidCallback onTap})>[
       (
@@ -1524,7 +1527,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
               // --- COLONNE 1 : MENU & PARAMÈTRES (s'ouvre au 2e clic Gauche) ---
               if (_showDrawerMenu)
                 Expanded(
-                  flex: 1,
+                  flex: 18,
+                  
                   child: Container(
                     decoration: const BoxDecoration(
                       color: Color(0xB8050810),
@@ -1638,7 +1642,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             // --- COLONNE 2 : CATÉGORIES / GROUPES (s'ouvre au 1er clic Gauche) ---
               if (_showDrawerCats)
                 Expanded(
-                  flex: 1,
+                  flex: 22,
+                  
                   child: Container(
                     decoration: const BoxDecoration(
                       color: Color(0xB8050810),
@@ -1738,7 +1743,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 ),
                             // --- COLONNE 3 : LISTE DES CHAÎNES (toujours visible à droite) ---
               Expanded(
-                flex: 1,
+                flex: 30,
+                
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
