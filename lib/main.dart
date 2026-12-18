@@ -89,7 +89,8 @@ class _ProMaxAppState extends State<ProMaxApp> {
   }
   @override
   Widget build(BuildContext context) {
-    const electricBlue = Color(0xFF2D6BFF);
+        const electricBlue = Color(0xFFE2E8F0);
+    
     final mainScreen =
         (_profile == null || _api == null || _repo == null || _epg == null)
             ? ProfileFormScreen(first: true, onSave: _add)
@@ -117,7 +118,8 @@ class _ProMaxAppState extends State<ProMaxApp> {
             seedColor: electricBlue,
             brightness: Brightness.dark,
             primary: electricBlue,
-            secondary: const Color(0xFF60A5FA),
+            secondary: const Color(0xFFCBD5E1),
+            
             surface: const Color(0xFF131826),
           ),
           focusColor: electricBlue.withOpacity(0.35),
