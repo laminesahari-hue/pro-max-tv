@@ -1374,16 +1374,26 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 .then((_) {
                                   if (mounted) _bumpControls();
                                 });
-                          },
-                         ),
-                      ],
-                    ),
+                         },
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-      
           ),
+        ),
+      )
+          
+                         
+                      
+                    
+                  
+                
+              
+            
+      
+          
           
         
                         
