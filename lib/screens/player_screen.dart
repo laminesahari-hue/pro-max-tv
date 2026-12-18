@@ -1375,18 +1375,25 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                   if (mounted) _bumpControls();
                                 });
                           },
-                        ),
-                        
-                              
-                            ),
-                          ),
-                        ],
+                                                ),
                       ],
                     ),
                   ),
                 ],
               ),
-            )
+            ),
+          )
+                        
+                              
+                            
+                          
+                        
+                      
+                    
+                  
+                
+              
+            
           else if (ready && vp != null && vp.value.initialized)
             Column(
               mainAxisSize: MainAxisSize.min,
