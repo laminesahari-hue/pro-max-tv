@@ -10,6 +10,8 @@ import 'favorites_recents_screen.dart';
 import 'home_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
+import '../free_channels.dart';
+
 import '../free_tv_screen.dart';
 
 class _Tab {
@@ -61,19 +63,50 @@ class _ShellState extends State<Shell> {
       }
     } 
   }
-    Future<void> _openDirectLive(AppScope app) async {
+      Future<void> _openDirectLive(AppScope app) async {
     try {
       final list = await app.repo.items(Kind.live);
-      if (!mounted || list.isEmpty) return;
+      final isDecoder = app.store.get<String>('ui_mode', 'full') == 'decoder';
+      final combined = <Item>[...list];
+
+      if (isDecoder) {
+        final free = await fetchM3uFromGithub();
+        for (var i = 0; i < free.length; i++) {
+          final c = free[i];
+          final clean = c.name
+              .replaceAll(RegExp(r'\s*\[[^\]]*\]'), '')
+              .replaceAll(
+                RegExp(
+                  r'\s*\((?:1080p|720p|480p|360p|HD|FHD|SD|4K)[^)]*\)',
+                  caseSensitive: false,
+                ),
+                '',
+              )
+              .trim();
+          combined.add(Item(Kind.live, {
+            'stream_id': '${900000 + i}',
+            'num': '${combined.length + 1}',
+            'name': clean,
+            'stream_icon': c.logo,
+            'category_id': 'Free TV - ${c.category}',
+            'direct_url': c.url.trim(),
+            if (c.userAgent != null) 'user_agent': c.userAgent!,
+            if (c.referer != null) 'referer': c.referer!,
+          }));
+        }
+      }
+
+      if (!mounted || combined.isEmpty) return;
       final recents = app.store.recentLive();
-      Item target = list.first;
+      Item target = combined.first;
       if (recents.isNotEmpty) {
-        final found = list.where((c) => c.id == recents.first.id);
+        final found = combined.where((c) => c.id == recents.first.id);
         if (found.isNotEmpty) target = found.first;
       }
-      openItem(context, target, channels: list);
+      openItem(context, target, channels: combined);
     } catch (_) {}
-        }
+  }
+
       
 
   String _formatDateTime() {
