@@ -120,23 +120,38 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (_live) _loadFolders();
     _openCurrent();
   }
-
   Future<void> _loadFolders() async {
     try {
       final c = await app.repo.categories(Kind.live);
       final all = await app.repo.items(Kind.live);
       if (!mounted) return;
       final cur = _item;
+
+      final freeItems = _allChannels
+          .where((ch) => (ch.raw['direct_url']?.toString().isNotEmpty ?? false))
+          .toList();
+
+      final extraCats = <Cat>[];
+      final existingIds = c.map((e) => e.id).toSet();
+      for (final ch in freeItems) {
+        if (ch.cat.isNotEmpty && !existingIds.contains(ch.cat)) {
+          existingIds.add(ch.cat);
+          extraCats.add(Cat(ch.cat, ch.cat));
+        }
+      }
+
       setState(() {
-        _cats = [const Cat('all', 'Toutes les chaînes'), ...c];
+        _cats = [const Cat('all', 'Toutes les chaînes'), ...c, ...extraCats];
         if (all.isNotEmpty) {
-          _allChannels = all;
-          final found = all.indexWhere((x) => x.id == cur.id);
+          _allChannels = [...all, ...freeItems];
+          final found = _allChannels.indexWhere((x) => x.id == cur.id);
           if (found >= 0) _idx = found;
         }
         if (_item.cat.isNotEmpty) _selectedCat = _item.cat;
       });
     } catch (_) {}
+  }
+
   }
   String _baseChannelName(String name) {
     var s = name.toUpperCase();
