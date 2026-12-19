@@ -248,17 +248,23 @@ class _PlayerScreenState extends State<PlayerScreen> {
       BetterPlayerDataSourceType.network,
       cleanUrl,
       liveStream: _live,
-      videoFormat: _live ? BetterPlayerVideoFormat.hls : null,
+      videoFormat: isHls ? BetterPlayerVideoFormat.hls : null,
+          
       bufferingConfiguration: const BetterPlayerBufferingConfiguration(
         minBufferMs: 8000,
         maxBufferMs: 30000,
         bufferForPlaybackMs: 1500,
         bufferForPlaybackAfterRebufferMs: 3000,
       ),
-      headers: const {
-        'User-Agent': 'VLC/3.0.18 LibVLC/3.0.18',
+            headers: {
+        'User-Agent': (_item.raw['user_agent']?.toString().isNotEmpty ?? false)
+            ? _item.raw['user_agent'].toString()
+            : 'VLC/3.0.18 LibVLC/3.0.18',
+        if (_item.raw['referer']?.toString().isNotEmpty ?? false)
+          'Referer': _item.raw['referer'].toString(),
         'Connection': 'keep-alive',
       },
+          
     );
 
     final ctrl = BetterPlayerController(
