@@ -217,6 +217,16 @@ class _SettingsPageState extends State<SettingsPage> {
         ];
       case 2: // Apparence
         return [
+                  _choice<String>(
+          'ui_mode',
+          'Mode d\'interface',
+          const {
+            'full': 'Interface complète (Accueil, Films, Séries)',
+            'decoder': 'Mode Décodeur TV (Zapping direct)',
+          },
+          'full',
+        ),
+          
           _sw('show_live', 'Live TV', 'Afficher les onglets Live et Guide'),
           _sw('show_vod', 'Films', "Afficher l'onglet Films"),
           _sw('show_series', 'Séries', "Afficher l'onglet Séries"),
