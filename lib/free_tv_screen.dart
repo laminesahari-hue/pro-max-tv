@@ -68,6 +68,9 @@ class _FreeTvScreenState extends State<FreeTvScreen> {
         'stream_icon': c.logo,
         'category_id': c.category,
         'direct_url': c.url.trim(),
+             if (c.userAgent != null) 'user_agent': c.userAgent!,
+     if (c.referer != null) 'referer': c.referer!,
+        
       });
     });
 
