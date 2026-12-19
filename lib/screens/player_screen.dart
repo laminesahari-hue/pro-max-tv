@@ -99,7 +99,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
         if (_inited) return;
     _inited = true;
-    HardwareKeyboard.instance.addHandler(_onGlobalKey);
+    
        WakelockPlus.enable();
     
     
@@ -747,6 +747,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             _show = false;
             _chanList = true;
             _showDrawerCats = false;
+            _showDrawerMenu = false;
           });
         } else {
           _runRemoteAction('seek_back');
@@ -778,7 +779,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _activePlayers.remove(this);  
-    HardwareKeyboard.instance.removeHandler(_onGlobalKey);
+    
     WakelockPlus.disable();
     
     super.dispose();
@@ -1075,94 +1076,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ),
                 ),
               const Spacer(),
-              if (_live)
-                TextButton.icon(
-                  onPressed: () => setState(() {
-                    _chanList = true;
-                    _show = false;
-                  }),
-                  icon: const Icon(Icons.list_rounded, color: Colors.white),
-                  label: const Text(
-                    'Chaînes',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                ),
-              if (_live && _findQualityVariants().length > 1)
-                TextButton.icon(
-                  onPressed: () {
-                    final variants = _findQualityVariants();
-                    _hide?.cancel();
-                    showDialog(
-                      context: context,
-                      builder: (ctx) => SimpleDialog(
-                        backgroundColor: const Color(0xFF131826),
-                        title: const Text('Qualité vidéo',
-                            style: TextStyle(color: Colors.white)),
-                        children: [
-                          ListTile(
-                            leading: Icon(
-                              _autoQuality
-                                  ? Icons.radio_button_checked
-                                  : Icons.radio_button_off,
-                              color: _kNeon,
-                            ),
-                            title: Text(
-                              'Auto (${_qualityLabel(_item.name)})',
-                              style: const TextStyle(color: Colors.white),
-                            ),
-                            onTap: () {
-                              setState(() => _autoQuality = true);
-                              Navigator.pop(ctx);
-                              _bumpControls();
-                            },
-                          ),
-                          for (final entry in variants.entries)
-                            ListTile(
-                              leading: Icon(
-                                (!_autoQuality && entry.value == _idx)
-                                    ? Icons.radio_button_checked
-                                    : Icons.radio_button_off,
-                                color: _kNeon,
-                              ),
-                              title: Text(
-                                entry.key,
-                                style: const TextStyle(color: Colors.white),
-                              ),
-                              onTap: () {
-                                Navigator.pop(ctx);
-                                setState(() {
-                                  _autoQuality = false;
-                                  _idx = entry.value;
-                                });
-                                _openCurrent();
-                              },
-                            ),
-                        ],
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.hd_outlined, color: Colors.white),
-                  label: Text(
-                    _autoQuality
-                        ? 'Auto (${_qualityLabel(_item.name)})'
-                        : _qualityLabel(_item.name),
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                ),
-              TextButton.icon(
-                onPressed: () {
-                  setState(() => _fit = (_fit + 1) % _fits.length);
-                  app.store.set('fit', _fit);
-                  _controller?.setOverriddenFit(_fits[_fit]);
-                  _bumpControls();
-                },
-                icon:
-                    const Icon(Icons.aspect_ratio_rounded, color: Colors.white),
-                label: Text(
-                  _fitNames[_fit],
-                  style: const TextStyle(color: Colors.white),
-                ),
-              ),
+              
+                
             ],
           ),
 
@@ -1349,6 +1264,34 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             _openCurrent();
                           },
                         ),
+
+                              const SizedBox(width: 10),
+      _pillBtn(
+        icon: Icons.list_rounded,
+        iconColor: const Color(0xFFE2E8F0),
+        label: 'Chaînes',
+        onTap: () {
+          setState(() {
+            _show = false;
+            _chanList = true;
+            _showDrawerCats = false;
+            _showDrawerMenu = false;
+          });
+        },
+      ),
+      const SizedBox(width: 10),
+      _pillBtn(
+        icon: Icons.aspect_ratio_rounded,
+        iconColor: const Color(0xFFCBD5E1),
+        label: _fitNames[_fit],
+        onTap: () {
+          setState(() => _fit = (_fit + 1) % _fits.length);
+          app.store.set('fit', _fit);
+          _controller?.setOverriddenFit(_fits[_fit]);
+          _bumpControls();
+        },
+      ),
+
                         if (_live && _findQualityVariants().length > 1) ...[
                           const SizedBox(width: 10),
                           _pillBtn(
