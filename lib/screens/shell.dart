@@ -147,6 +147,53 @@ class _ShellState extends State<Shell> {
     return ValueListenableBuilder(
       valueListenable: st.settings.listenable(),
       builder: (_, __, ___) {
+                final isDecoder = st.get<String>('ui_mode', 'full') == 'decoder';
+        if (isDecoder) {
+          if (!_auto) {
+            _auto = true;
+            WidgetsBinding.instance
+                .addPostFrameCallback((_) => _openDirectLive(app));
+          }
+          return PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) async {
+              if (didPop) return;
+              final quit = await _confirmExit();
+              if (quit && context.mounted) SystemNavigator.pop();
+            },
+            child: Scaffold(
+              backgroundColor: bgDark,
+              body: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ElevatedButton.icon(
+                      autofocus: true,
+                      onPressed: () => _openDirectLive(app),
+                      icon: const Icon(Icons.live_tv_rounded),
+                      label: const Text('Lancer la TV en direct'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton.icon(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const SettingsPage()),
+                      ),
+                      icon: const Icon(Icons.settings_outlined,
+                          color: Colors.white70),
+                      label: const Text(
+                        'Paramètres (Changer de mode)',
+                        style: TextStyle(color: Colors.white70),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
         final tabs = <_Tab>[
           _Tab('Accueil', Icons.home_rounded, const HomePage()),
           if (st.get('show_live', true))
