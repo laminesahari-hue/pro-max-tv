@@ -152,7 +152,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     } catch (_) {}
   }
 
-  }
+  
   String _baseChannelName(String name) {
     var s = name.toUpperCase();
     s = s.replaceAll(RegExp(r'\b(AR|FR|EN|UK|US|UHD|4K|FHD|HD|SD|LOW|HEVC|H265|NM|VIP|BACKUP|POST)\b'), ' ');
