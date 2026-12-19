@@ -6,7 +6,7 @@ import '../core/models.dart';
 import '../core/scope.dart';
 import 'browse_screen.dart';
 import 'detail_screen.dart';
-import 'guide_screen.dart';
+import 'favorites_recents_screen.dart';
 import 'home_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
@@ -155,7 +155,7 @@ class _ShellState extends State<Shell> {
           if (st.get('show_live', true))
             _Tab('TV Gratuite', Icons.card_giftcard_rounded,
                 const FreeTvScreen()),
-          _Tab('Guide TV', Icons.calendar_view_day_rounded, const GuidePage()),
+          _Tab('Favoris & Récents', Icons.star_rounded, const FavoritesRecentsPage()),
           if (st.get('show_vod', true) && app.api.hasVod)
             _Tab('Films', Icons.movie_outlined,
                 const BrowsePage(kind: Kind.vod)),
