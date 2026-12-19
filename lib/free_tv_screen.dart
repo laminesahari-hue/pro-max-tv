@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'package:better_player_plus/better_player_plus.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../core/models.dart';
 import 'free_channels.dart';
+import 'player_screen.dart';
 
 const _kNeon = Color(0xFF2D6BFF);
 
@@ -44,6 +44,43 @@ class _FreeTvScreenState extends State<FreeTvScreen> {
     });
   }
 
+  String _cleanName(String raw) {
+    return raw
+        .replaceAll(RegExp(r'\s*\[[^\]]*\]'), '')
+        .replaceAll(
+          RegExp(
+            r'\s*\((?:1080p|720p|480p|360p|HD|FHD|SD|4K)[^)]*\)',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .trim();
+  }
+
+  void _openInMainPlayer(List<FreeChannel> list, int index) {
+    final items = List<Item>.generate(list.length, (i) {
+      final c = list[i];
+      return Item(Kind.live, {
+        'stream_id': '${900000 + i}',
+        'num': '${i + 1}',
+        'name': _cleanName(c.name),
+        'stream_icon': c.logo,
+        'category_id': c.category,
+        'direct_url': c.url.trim(),
+      });
+    });
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PlayerScreen.live(
+          channels: items,
+          index: index,
+        ),
+      ),
+    );
+  }
+
   Widget _buildCategoriesColumn() {
     return Container(
       decoration: const BoxDecoration(
@@ -75,10 +112,15 @@ class _FreeTvScreenState extends State<FreeTvScreen> {
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2, color: _kNeon),
+                            strokeWidth: 2,
+                            color: _kNeon,
+                          ),
                         )
-                      : const Icon(Icons.sync_rounded,
-                          color: Colors.white70, size: 20),
+                      : const Icon(
+                          Icons.sync_rounded,
+                          color: Colors.white70,
+                          size: 20,
+                        ),
                   onPressed: _refreshOnlineM3u,
                 ),
               ],
@@ -107,7 +149,9 @@ class _FreeTvScreenState extends State<FreeTvScreen> {
                         return AnimatedContainer(
                           duration: const Duration(milliseconds: 130),
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 12),
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                           decoration: BoxDecoration(
                             color: focused
                                 ? _kNeon
@@ -245,22 +289,16 @@ class _FreeTvScreenState extends State<FreeTvScreen> {
                         child: InkWell(
                           autofocus: index == 0,
                           borderRadius: BorderRadius.circular(11),
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => FreePlayerPage(
-                                channels: filtered,
-                                initialIndex: index,
-                              ),
-                            ),
-                          ),
+                          onTap: () => _openInMainPlayer(filtered, index),
                           child: Builder(
                             builder: (ctx) {
                               final focused = Focus.of(ctx).hasFocus;
                               return AnimatedContainer(
-                                                                duration: const Duration(milliseconds: 120),
+                                duration: const Duration(milliseconds: 120),
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 10),
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
                                 decoration: BoxDecoration(
                                   color: focused
                                       ? _kNeon.withValues(alpha: 0.25)
@@ -298,9 +336,10 @@ class _FreeTvScreenState extends State<FreeTvScreen> {
                                         imageUrl: ch.logo,
                                         fit: BoxFit.contain,
                                         errorWidget: (_, __, ___) => const Icon(
-                                            Icons.live_tv,
-                                            size: 20,
-                                            color: Colors.white54),
+                                          Icons.live_tv,
+                                          size: 20,
+                                          color: Colors.white54,
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 12),
@@ -310,7 +349,7 @@ class _FreeTvScreenState extends State<FreeTvScreen> {
                                             CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            ch.name,
+                                            _cleanName(ch.name),
                                             style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 14.5,
@@ -327,8 +366,11 @@ class _FreeTvScreenState extends State<FreeTvScreen> {
                                         ],
                                       ),
                                     ),
-                                    const Icon(Icons.play_arrow_rounded,
-                                        color: _kNeon, size: 28),
+                                    const Icon(
+                                      Icons.play_arrow_rounded,
+                                      color: _kNeon,
+                                      size: 28,
+                                    ),
                                   ],
                                 ),
                               );
@@ -362,316 +404,12 @@ class _FreeTvScreenState extends State<FreeTvScreen> {
               children: [
                 Expanded(flex: 1, child: _buildCategoriesColumn()),
                 Expanded(
-                    flex: 1, child: _buildChannelsColumn(filtered, isWide)),
+                  flex: 2,
+                  child: _buildChannelsColumn(filtered, isWide),
+                ),
               ],
             )
           : _buildChannelsColumn(filtered, false),
-    );
-  }
-}
-
-class FreePlayerPage extends StatefulWidget {
-  final List<FreeChannel> channels;
-  final int initialIndex;
-
-  const FreePlayerPage({
-    super.key,
-    required this.channels,
-    required this.initialIndex,
-  });
-
-  @override
-  State<FreePlayerPage> createState() => _FreePlayerPageState();
-}
-
-class _FreePlayerPageState extends State<FreePlayerPage> {
-  static const _fits = [BoxFit.contain, BoxFit.cover, BoxFit.fill];
-  static const _fitNames = ['Ajuster', 'Zoom', 'Étirer'];
-
-  BetterPlayerController? _controller;
-  final _focus = FocusNode();
-  Timer? _hide, _retryTimer, _stallTimer;
-
-  late int _idx;
-  int _fit = 0;
-  int _gen = 0;
-  bool _show = true;
-  bool _buffering = true;
-  String? _error;
-  int _retries = 0;
-  String _qualityMode = "Auto";
-
-  FreeChannel get _channel => widget.channels[_idx];
-
-  @override
-  void initState() {
-    super.initState();
-    _idx = widget.initialIndex;
-
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-
-    _openCurrent();
-  }
-
-  void _openCurrent() {
-    final gen = ++_gen;
-    final old = _controller;
-    _controller = null;
-    old?.dispose();
-
-    setState(() {
-      _error = null;
-      _buffering = true;
-      _qualityMode = "Auto";
-    });
-
-    final dataSource = BetterPlayerDataSource(
-      BetterPlayerDataSourceType.network,
-      _channel.url.trim(),
-      liveStream: true,
-      videoFormat: BetterPlayerVideoFormat.hls,
-      bufferingConfiguration: const BetterPlayerBufferingConfiguration(
-        minBufferMs: 8000,
-        maxBufferMs: 30000,
-        bufferForPlaybackMs: 1500,
-        bufferForPlaybackAfterRebufferMs: 3000,
-      ),
-      headers: const {
-        'User-Agent': 'VLC/3.0.18 LibVLC/3.0.18',
-        'Connection': 'keep-alive',
-      },
-    );
-
-    final ctrl = BetterPlayerController(
-      BetterPlayerConfiguration(
-        autoPlay: true,
-        fit: _fits[_fit],
-        allowedScreenSleep: false,
-        handleLifecycle: true,
-        controlsConfiguration: const BetterPlayerControlsConfiguration(
-          showControls: false,
-        ),
-        eventListener: (event) {
-          if (!mounted || gen != _gen) return;
-          final type = event.betterPlayerEventType;
-          if (type == BetterPlayerEventType.exception && _error == null) {
-            _stallTimer?.cancel();
-            if (_retries < 4) {
-              _retries++;
-              _retryTimer?.cancel();
-              _retryTimer = Timer(const Duration(seconds: 3), () {
-                if (mounted) _openCurrent();
-              });
-            } else {
-              setState(() {
-                _buffering = false;
-                _error = "Flux hors ligne";
-              });
-            }
-          } else if (type == BetterPlayerEventType.bufferingStart) {
-            setState(() => _buffering = true);
-            _stallTimer?.cancel();
-            _stallTimer = Timer(const Duration(seconds: 8), () {
-              if (mounted && gen == _gen && _buffering) _openCurrent();
-            });
-          } else if (type == BetterPlayerEventType.bufferingEnd ||
-              type == BetterPlayerEventType.play ||
-              type == BetterPlayerEventType.initialized) {
-            _stallTimer?.cancel();
-            _retries = 0;
-            setState(() => _buffering = false);
-          }
-        },
-      ),
-      betterPlayerDataSource: dataSource,
-    );
-
-    setState(() => _controller = ctrl);
-    _bumpControls();
-  }
-
-  void _setQuality(String mode) {
-    setState(() => _qualityMode = mode);
-    _bumpControls();
-    final ctrl = _controller;
-    if (ctrl == null) return;
-
-    final tracks = ctrl.betterPlayerAsmsTracks
-        .where((t) => (t.height ?? 0) > 0)
-        .toList()
-      ..sort((a, b) => (a.height ?? 0).compareTo(b.height ?? 0));
-
-    if (mode == "Auto" || tracks.isEmpty) {
-      ctrl.setTrack(BetterPlayerAsmsTrack.defaultTrack());
-    } else if (mode == "Low") {
-      ctrl.setTrack(tracks.first);
-    } else if (mode == "SD") {
-      ctrl.setTrack(tracks[tracks.length ~/ 2]);
-    } else if (mode == "HD") {
-      ctrl.setTrack(tracks.last);
-    }
-  }
-
-  void _zap(int delta) {
-    setState(() {
-      _idx = (_idx + delta + widget.channels.length) % widget.channels.length;
-      _show = true;
-    });
-    _openCurrent();
-  }
-
-  void _bumpControls() {
-    _hide?.cancel();
-    _hide = Timer(const Duration(seconds: 4), () {
-      if (mounted) setState(() => _show = false);
-    });
-  }
-
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    final k = event.logicalKey;
-
-    if (k == LogicalKeyboardKey.escape ||
-        k == LogicalKeyboardKey.goBack ||
-                k == LogicalKeyboardKey.browserBack) {
-      if (_show) {
-        setState(() => _show = false);
-        return KeyEventResult.handled;
-      }
-      Navigator.of(context).maybePop();
-      return KeyEventResult.handled;
-    }
-
-    if (k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.channelUp) {
-      _zap(1);
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.arrowDown ||
-        k == LogicalKeyboardKey.channelDown) {
-      _zap(-1);
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.select || k == LogicalKeyboardKey.enter) {
-      setState(() => _show = !_show);
-      if (_show) _bumpControls();
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.ignored;
-  }
-
-  @override
-  void dispose() {
-    _hide?.cancel();
-    _retryTimer?.cancel();
-    _stallTimer?.cancel();
-    _controller?.dispose();
-    _focus.dispose();
-    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ctrl = _controller;
-
-    return Focus(
-      focusNode: _focus,
-      autofocus: true,
-      onKeyEvent: _onKey,
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        body: GestureDetector(
-          onTap: () {
-            setState(() => _show = !_show);
-            if (_show) _bumpControls();
-          },
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (ctrl != null) BetterPlayer(controller: ctrl),
-              if (_buffering && _error == null)
-                const Center(child: CircularProgressIndicator(color: _kNeon)),
-              if (_error != null)
-                Center(
-                  child: ElevatedButton.icon(
-                    onPressed: _openCurrent,
-                    icon: const Icon(Icons.refresh),
-                    label: Text("${_channel.name} indisponible - Réessayer"),
-                  ),
-                ),
-              if (_show)
-                Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black87,
-                        Colors.transparent,
-                        Colors.black87
-                      ],
-                    ),
-                  ),
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.arrow_back,
-                                color: Colors.white),
-                            onPressed: () => Navigator.of(context).maybePop(),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              '${_idx + 1}. ${_channel.name}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          ...["Auto", "Low", "SD", "HD"].map((mode) {
-                            return Padding(
-                              padding: const EdgeInsets.only(left: 6),
-                              child: ChoiceChip(
-                                label: Text(mode),
-                                selected: _qualityMode == mode,
-                                selectedColor: _kNeon,
-                                onSelected: (_) => _setQuality(mode),
-                              ),
-                            );
-                          }),
-                          const SizedBox(width: 8),
-                          TextButton(
-                            onPressed: () {
-                              setState(() => _fit = (_fit + 1) % _fits.length);
-                              ctrl?.setOverriddenFit(_fits[_fit]);
-                              _bumpControls();
-                            },
-                            child: Text(
-                              _fitNames[_fit],
-                              style: const TextStyle(color: Colors.white),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
