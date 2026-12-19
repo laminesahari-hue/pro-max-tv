@@ -204,15 +204,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
     if (_live) {
       final ch = _item;
-      try {
-        streamUrl = await app.api.liveStream(
-          ch,
-          ext: st.get<String>('live_ext', 'm3u8'),
-        );
-      } catch (e) {
-        if (mounted && gen == _gen) setState(() => _error = '$e');
-        return;
+            final direct = ch.raw['direct_url']?.toString().trim() ?? '';
+      if (direct.isNotEmpty) {
+        streamUrl = direct;
+      } else {
+        try {
+          streamUrl = await app.api.liveStream(
+            ch,
+            ext: st.get<String>('live_ext', 'm3u8'),
+          );
+        } catch (e) {
+          if (mounted && gen == _gen) setState(() => _error = '$e');
+          return;
+        }
       }
+      
       if (!mounted || gen != _gen) return;
       unawaited(st.saveHistory(ch, streamUrl, ch.name, 0, 0));
       unawaited(_loadEpg(ch));
