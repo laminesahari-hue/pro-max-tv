@@ -49,7 +49,8 @@ Future<List<FreeChannel>> fetchM3uFromGithub() async {
     for (var line in lines) {
       line = line.trim();
       if (line.startsWith('#EXTINF:')) {
-        final nameMatch = RegExp(r',(.*)$').firstMatch(line);
+        final nameMatch = RegExp(r',([^,]+)$').firstMatch(line);
+        
         final logoMatch = RegExp(r'tvg-logo="([^"]*)"').firstMatch(line);
         final rawName = nameMatch?.group(1)?.trim() ?? "";
         final upperName = rawName.toUpperCase();
