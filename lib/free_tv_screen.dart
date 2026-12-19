@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import '../core/models.dart';
+import 'core/models.dart';
 import 'free_channels.dart';
-import 'player_screen.dart';
+import 'screens/player_screen.dart';
+
 
 const _kNeon = Color(0xFF2D6BFF);
 
